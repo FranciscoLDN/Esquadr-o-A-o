@@ -1,4 +1,4 @@
-const CACHE='esquadrao-aco-v12-rock-chefoes';
+const CACHE='esquadrao-aco-v13-musicas-diferentes';
 const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

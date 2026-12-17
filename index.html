@@ -786,8 +786,9 @@ function audioInit(){
       const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2900;
       guitarIn=AC.createGain();guitarIn.gain.value=.9;
       guitarIn.connect(shaper);shaper.connect(lp);lp.connect(master);}
-    audioUnlocked=true;
-    if(AC.state==='suspended'){const r=AC.resume();if(r&&r.then)r.then(syncMusic).catch(()=>{});}
+    if(AC.state==='running')audioUnlocked=true;
+    else{const r=AC.resume();
+      if(r&&r.then)r.then(()=>{audioUnlocked=AC.state==='running';syncMusic()}).catch(()=>{});}
   }catch(e){}
   syncMusic();
 }
@@ -874,26 +875,86 @@ const sfx={
 };
 /* ===== trilhas originais sintetizadas =====
    Tela inicial/abertura: tema épico de marcha (power chords + melodia de guitarra).
-   Fases: rock pesado — riff de guitarra distorcida com palm-mute, baixo, bateria
-   pesada e SOLO de guitarra nos compassos 3-4 de cada ciclo de 4 compassos. */
-const RIFFS=[
- [0,0,12,0,0,0,10,0, 0,0,12,0,3,5,6,5, 0,0,12,0,0,0,10,0, 8,8,6,6,5,3,1,0],
- [0,null,0,12,0,null,10,12, 0,null,0,8,7,5,3,5, 0,null,0,12,0,null,10,12, 15,12,10,8,7,5,3,1],
- [0,0,3,0,5,0,3,0, 0,0,3,0,8,7,5,3, 0,0,3,0,5,0,6,5, 12,12,10,10,8,7,5,3],
- [12,12,null,10,8,null,7,8, 0,0,0,3,0,5,3,0, 12,12,null,10,8,null,10,12, 15,15,13,12,10,8,7,5],
+   Fases: UMA COMPOSIÇÃO DE ROCK PESADO POR FASE — progressão harmônica, riff A/B,
+   melodia/solo e levada de bateria próprios de cada fase (nada de mesmo tema só
+   mudando o andamento). Cada composição tem 64 compassos por volta
+   (intro → verso → refrão → verso variado → ponte → solo → refrão → solo final,
+   ~1min50 por volta) e nas voltas seguintes a ordem das seções muda, a
+   progressão gira e os solos são transpostos/variados: a música se desenvolve
+   por vários minutos sem loop curto perceptível. */
+const N=null;
+const TRACKS=[
+ /* 1 Floresta — galope em lá menor, refrão maior */
+ {prog:[0,-4,3,-2,0,-4,8,10],
+  riffA:[0,0,12,0,0,0,10,0,0,0,12,0,3,5,6,5],
+  riffB:[0,N,0,7,0,N,5,7,8,N,7,5,3,N,5,N],
+  leadA:[12,N,15,17,N,19,17,15,12,N,10,12,15,N,N,N],
+  leadB:[19,N,17,15,17,N,12,N,15,17,19,N,22,N,19,N],
+  kick:'x.....x.x.....x.',snare:'....x.......x...',hat:'..x...x...x...x.'},
+ /* 2 Deserto — frígio dominante, riff sincopado com pausas */
+ {prog:[0,1,-2,0,0,1,8,7],
+  riffA:[0,N,N,1,0,N,6,N,0,N,1,N,8,7,6,1],
+  riffB:[12,N,13,N,12,N,8,N,7,N,8,13,12,N,6,N],
+  leadA:[13,N,12,N,8,7,8,N,13,N,17,13,12,N,N,N],
+  leadB:[20,N,19,17,13,N,12,8,7,N,8,12,13,N,12,N],
+  kick:'x..x....x..x....',snare:'....x.......x..x',hat:'x.x.x.x.x.x.x.x.'},
+ /* 3 Oceano — dórico ondulante, riff espaçado */
+ {prog:[0,-2,-4,3,0,5,3,-2],
+  riffA:[0,N,7,N,10,N,7,5,3,N,5,N,7,N,10,N],
+  riffB:[12,N,N,10,7,N,5,7,10,N,N,12,15,N,12,10],
+  leadA:[15,N,N,12,10,N,12,15,17,N,15,12,10,N,N,N],
+  leadB:[19,N,17,15,N,12,10,12,15,N,19,N,17,N,15,N],
+  kick:'x.......x...x...',snare:'....x.......x...',hat:'..x...x...x...xx'},
+ /* 4 Cidade — industrial, trítono e riff martelado */
+ {prog:[0,0,-2,-4,0,6,5,3],
+  riffA:[0,0,0,6,0,0,5,6,0,0,0,6,8,6,5,3],
+  riffB:[6,N,6,N,5,N,3,N,0,0,6,N,8,N,6,N],
+  leadA:[18,N,17,N,15,13,12,N,13,15,18,N,17,N,N,N],
+  leadB:[12,13,15,N,18,N,17,15,13,N,12,N,10,12,N,N],
+  kick:'x.x...x.x.x...x.',snare:'....x..x....x...',hat:'xxxxxxxxxxxxxxxx'},
+ /* 5 Gelo — menor harmônico, riff cristalino e espaçado */
+ {prog:[0,-4,-2,7,0,-4,8,11],
+  riffA:[12,N,N,11,12,N,15,N,14,N,12,N,8,N,11,N],
+  riffB:[0,N,12,N,15,N,14,12,11,N,12,N,19,N,15,N],
+  leadA:[24,N,23,N,20,19,20,N,23,N,24,N,27,N,24,N],
+  leadB:[19,N,20,23,N,24,N,20,19,N,15,19,20,N,N,N],
+  kick:'x.......x.......',snare:'....x.......x...',hat:'..x.....x...x...'},
+ /* 6 Lava — frígio rápido, riff cromático descendente */
+ {prog:[0,1,0,6,0,1,10,6],
+  riffA:[12,11,10,9,8,7,6,5,0,0,1,0,6,5,3,1],
+  riffB:[0,1,3,1,0,N,6,N,0,1,3,6,8,7,6,5],
+  leadA:[12,13,15,17,20,17,15,13,12,N,13,15,17,N,N,N],
+  leadB:[24,N,20,17,15,13,12,N,13,15,17,20,22,N,20,N],
+  kick:'x..x..x.x..x..x.',snare:'....x.......x.x.',hat:'x.xxx.xxx.xxx.xx'},
+ /* 7 Pântano — blues menor arrastado, riff com swing */
+ {prog:[0,3,5,6,0,3,10,8],
+  riffA:[0,N,3,N,5,N,6,5,3,N,0,N,10,N,8,N],
+  riffB:[12,N,10,8,6,N,5,3,0,N,3,5,6,N,8,N],
+  leadA:[15,N,13,12,10,N,12,13,15,N,18,15,13,N,12,N],
+  leadB:[19,N,18,15,13,N,12,10,12,N,13,15,18,N,15,N],
+  kick:'x.....x...x.....',snare:'....x.......x...',hat:'x..x..x.x..x..x.'},
+ /* 8 Tempestade — riff em rajadas, bateria corrida */
+ {prog:[0,-2,10,8,0,3,-4,-2],
+  riffA:[0,12,0,12,10,0,8,0,0,12,0,15,13,12,10,8],
+  riffB:[15,15,N,13,12,N,10,12,8,8,N,10,12,N,15,N],
+  leadA:[19,17,15,17,19,N,22,19,17,15,17,19,24,N,22,N],
+  leadB:[12,N,15,17,19,22,24,N,22,19,17,15,17,N,N,N],
+  kick:'x.x.x.x.x.x.x.x.',snare:'....x.......x...',hat:'xxxxxxxxxxxxxxxx'},
+ /* 9 Mina — riff pesado e lento, peso de broca */
+ {prog:[0,-4,6,5,0,-2,1,-4],
+  riffA:[0,N,N,0,1,N,0,N,6,N,N,5,3,N,1,N],
+  riffB:[0,0,N,6,0,0,N,5,3,3,N,1,0,N,N,N],
+  leadA:[12,N,N,13,15,N,13,12,10,N,8,10,12,N,N,N],
+  leadB:[18,N,15,13,12,N,10,8,6,N,8,10,12,N,13,N],
+  kick:'x.....x.x.......',snare:'........x.......',hat:'..x...x...x...x.'},
+ /* 10 Base Espacial — progressão ampla, riff orbital */
+ {prog:[0,8,3,10,0,-4,6,11],
+  riffA:[0,N,12,N,7,N,12,N,10,N,12,N,15,N,12,N],
+  riffB:[12,12,13,12,10,N,8,10,12,N,15,17,19,N,17,N],
+  leadA:[19,N,22,24,N,22,19,17,19,N,15,17,19,N,N,N],
+  leadB:[24,N,23,19,18,N,15,18,19,N,22,24,27,N,24,N],
+  kick:'x...x...x...x...',snare:'....x.......x..x',hat:'..x.x...x.x...x.'},
 ];
-/* frases de solo em semitons (null = pausa); bend nas notas marcadas em SOLO_BEND */
-const SOLOS=[
- [12,null,15,17,null,19,17,15, 12,null,10,12,null,null,15,null,
-  17,null,19,22,null,19,17,15, 17,null,null,null,12,null,null,null],
- [19,null,null,17,15,17,null,12, 15,null,17,null,19,null,null,null,
-  22,null,19,17,19,null,15,17, 12,null,null,null,null,null,null,null],
- [15,17,19,null,17,15,12,null, 10,12,15,null,17,null,null,null,
-  19,17,15,17,19,22,null,19, 17,null,15,null,12,null,null,null],
- [24,null,22,19,null,17,19,null, 15,null,17,19,null,null,22,null,
-  19,null,17,15,17,null,12,15, 17,null,null,null,null,null,null,null],
-];
-const SOLO_BEND={0:2,7:2,15:1,16:2,23:1,24:2,31:0};
 const VICTORY=[0,null,4,null,7,null,12,null, 11,null,12,null,16,null,19,null,
                16,null,12,null,16,null,19,null, 24,null,null,19,16,12,7,12];
 /* tema inicial: Am – F – C – G, melodia heroica de guitarra sobre a marcha */
@@ -930,25 +991,62 @@ function musicTick(){
     if(step===28)tom(130);if(step===30)tom(98);
     return;
   }
-  /* fases: rock pesado, ciclo de 4 compassos (64 semicolcheias) */
-  const st=STAGES[G.stage],root=st.root,step=noteStep++%64,s16=step%16,bar=(step/16)|0;
-  const semi=RIFFS[st.riff][step%32];
-  if(bar<2){ /* riff principal com palm-mute nos graves */
-    if(semi!=null){const f=root*Math.pow(2,semi/12);
+  /* fases: composição própria da fase, 64 compassos por volta, evoluindo */
+  const st=STAGES[G.stage],tr=TRACKS[G.stage],root=st.root;
+  const step=noteStep++,s16=step%16,barTotal=(step/16)|0;
+  const pass=(barTotal/64)|0,bar=barTotal%64,barInSec=bar%4;
+  const ORDERS=[[0,1,2,3,4,5,6,7],[1,2,5,3,4,6,7,2],[2,1,6,5,3,7,4,5]];
+  const sec=ORDERS[pass%3][(bar/4)|0];
+  const progIdx=((sec===2||sec===6||sec===7)?4+barInSec
+    :sec===4?[0,5,2,7][barInSec]:barInSec)+pass*2;
+  const chord=tr.prog[((progIdx%8)+8)%8];
+  const chordRoot=root*Math.pow(2,chord/12);
+  const lastBar=barInSec===3;
+  /* --- guitarra base: riff da seção --- */
+  let riff=null;
+  if(sec===0||sec===1)riff=tr.riffA;
+  else if(sec===2||sec===5||sec===6)riff=tr.riffB;
+  else if(sec===3)riff=lastBar?[...tr.riffA].reverse():tr.riffA;
+  else if(sec===7)riff=barInSec%2?tr.riffB:tr.riffA;
+  if(sec===4){ /* ponte: arpejo do acorde, clima suspenso */
+    const arp=[0,12,7,12,15,12,7,12,0,12,7,12,19,15,12,7][s16];
+    guitar(chordRoot*Math.pow(2,arp/12),.22,.11);
+  }else if(riff){
+    let semi=riff[s16];
+    if(sec===0&&barInSec<2&&s16%2===1)semi=null;          /* intro espaçada */
+    if(sec===3&&lastBar&&semi!=null)semi+=12;             /* variação oitava acima */
+    if(semi!=null){const f=chordRoot*Math.pow(2,semi/12);
       guitar(f,semi<3?.10:.20,semi<3?.19:.16);}
-  }else{     /* base segurando + solo de guitarra por cima */
-    if(s16===0||s16===3||s16===6||s16===8||s16===11||s16===14)
-      guitar(root*Math.pow(2,[0,0,3,5][bar-2]/12),.16,.15);
-    const solo=SOLOS[(st.riff+G.stage)%4][step-32];
-    if(solo!=null)guitarLead(root*4*Math.pow(2,solo/12),.30,.125,SOLO_BEND[step-32]||0);
+    if((sec===2||sec===6)&&(s16===0||s16===8))guitar(chordRoot,.5,.17); /* acorde do refrão */
   }
-  if(s16%2===0)bassNote(root/2*Math.pow(2,(semi!=null&&semi<8?semi:0)/12),.16,.24);
-  if(s16===0||s16===6||s16===8||s16===14)kick();                        /* bumbo pesado */
-  if(bar===3&&(s16===11||s16===14))kick();                              /* pedal duplo na virada */
-  if(s16===4||s16===12)snare();
-  hat(s16===14);
-  if(step===0)crash();
-  if(bar===3&&s16>=12)tom([170,140,115,92][s16-12]);                    /* virada final */
+  /* --- solo/melodia: motivo próprio, sequenciado e variado a cada compasso --- */
+  const seq=[0,3,5,7][barInSec]+(pass%3)*2;
+  let lead=null,leadDur=.30;
+  if(sec===2&&barInSec>=2)lead=tr.leadA[s16];                       /* resposta no refrão */
+  else if(sec===4){lead=s16%4===0?tr.leadB[s16]:null;leadDur=.62;}  /* frase longa na ponte */
+  else if(sec===5)lead=(lastBar?[...tr.leadA].reverse():tr.leadA)[s16];
+  else if(sec===6&&(barInSec===1||barInSec===3))lead=tr.leadB[s16];
+  else if(sec===7)lead=(barInSec<2?tr.leadB:tr.leadA)[s16];
+  if(lead!=null){
+    const bend=(s16===0||s16===8)?2:(s16===14?1:0);
+    guitarLead(root*4*Math.pow(2,(lead+seq)/12),leadDur,.125,bend);
+  }
+  /* --- baixo e bateria: levada própria da fase --- */
+  if(sec===4){if(s16===0||s16===8)bassNote(chordRoot/2,.7,.24);}
+  else if(s16%2===0){
+    const bs=riff&&riff[s16]!=null&&riff[s16]<8?riff[s16]:0;
+    bassNote(chordRoot/2*Math.pow(2,bs/12),.16,.24);
+  }
+  const sparse=sec===0&&barInSec<2,halfTime=sec===4;
+  if(tr.kick[s16]==='x'&&!halfTime)kick();
+  if(halfTime&&(s16===0||s16===8))kick();
+  if(pass>0&&s16===14&&(sec===5||sec===7))kick();       /* pedal extra nas voltas seguintes */
+  if(halfTime){if(s16===8)snare();}
+  else if(!sparse&&tr.snare[s16]==='x')snare();
+  if(tr.hat[s16]==='x')hat(s16===14);
+  if(s16===0&&(barInSec===0||sec===2||sec===6))crash();
+  if(lastBar&&(sec===5||sec===7)&&s16>=12)tom([170,140,115,92][s16-12]); /* virada do solo */
+  else if(lastBar&&sec===3&&s16>=14)tom(s16===14?140:98);
 }
 function musicStart(force){
   if(!AC||!musicOn||!soundOn){musicStop();return}
@@ -1145,43 +1243,40 @@ function spawnEnemy(type,x,y,opts){
 }
 function spawnWave(){
   const st=G.stage,E=STAGES[st].enemies;
-  if(G.enemies.length>30)return; /* tela cheia, mas sem bagunça nem travar */
+  if(G.enemies.length>19)return; /* meio-termo: tela viva, sem enxame */
   const seq=[0,1,6,2,3,7,4,5,6,1,0,2];
   const pat=seq[G.spawned%seq.length];G.spawned++;
   const X=()=>50*ES+Math.random()*Math.max(1,PW-100*ES);
   if(pat===0){const x=X();
-    for(let i=0;i<7;i++)spawnEnemy(E[0],x+(i-3)*34*ES,-30*ES-Math.abs(i-3)*24*ES);
+    for(let i=0;i<5;i++)spawnEnemy(E[0],x+(i-2)*38*ES,-30*ES-Math.abs(i-2)*24*ES);
     spawnEnemy(E[1],X(),-90*ES);}
-  else if(pat===1){for(let i=0;i<6;i++)spawnEnemy(E[1],PW*(.08+i*.168),-30*ES-(i%2)*34*ES);
-    spawnEnemy(E[0],X(),-110*ES);spawnEnemy(E[0],X(),-150*ES);}
+  else if(pat===1){for(let i=0;i<5;i++)spawnEnemy(E[1],PW*(.10+i*.20),-30*ES-(i%2)*34*ES);
+    spawnEnemy(E[0],X(),-120*ES);}
   else if(pat===2){spawnEnemy(E[2],64*ES,-34*ES);spawnEnemy(E[2],PW-64*ES,-34*ES);
     spawnEnemy(E[2],PW/2,-120*ES);
-    for(let i=0;i<4;i++)spawnEnemy(E[0],PW*(.2+i*.2),-70*ES);}
+    for(let i=0;i<3;i++)spawnEnemy(E[0],PW*(.25+i*.25),-70*ES);}
   else if(pat===3){spawnEnemy(E[3],PW/2+(Math.random()-.5)*Math.min(360,PW*.45),-44*ES);
-    spawnEnemy(E[3],X(),-150*ES);
-    for(let i=0;i<4;i++)spawnEnemy(E[0],PW*(.14+i*.24),-36*ES);}
+    for(let i=0;i<3;i++)spawnEnemy(E[0],PW*(.2+i*.3),-90*ES);}
   else if(pat===4){G.carrierCount++;spawnEnemy('carrier',60*ES+Math.random()*Math.max(1,PW-120*ES),-40*ES);
-    spawnEnemy(E[1],64*ES,-80*ES);spawnEnemy(E[1],PW-64*ES,-80*ES);
-    spawnEnemy(E[0],PW/2,-130*ES);}
+    spawnEnemy(E[1],64*ES,-80*ES);spawnEnemy(E[1],PW-64*ES,-80*ES);}
   else if(pat===6){/* formação em V grande com escolta */
     const half=150*ES,cx=half+Math.random()*Math.max(1,PW-half*2),fid='v'+G.spawned;
     spawnEnemy(E[2],cx,-36*ES,{form:'v',fid,offX:0,offY:0,baseX:cx,formY:-36*ES,fireT:2.6});
-    for(let i=1;i<=4;i++)for(const sgn of[-1,1])
-      spawnEnemy(E[0],cx+sgn*i*38*ES,-36*ES-i*32*ES,{form:'v',fid,offX:sgn*i*38*ES,offY:-i*32*ES,baseX:cx,formY:-36*ES,fireT:3+i*.3});
-    spawnEnemy(E[3],X(),-190*ES);}
+    for(let i=1;i<=3;i++)for(const sgn of[-1,1])
+      spawnEnemy(E[0],cx+sgn*i*38*ES,-36*ES-i*32*ES,{form:'v',fid,offX:sgn*i*38*ES,offY:-i*32*ES,baseX:cx,formY:-36*ES,fireT:3+i*.3});}
   else if(pat===7){/* formação em círculo + mergulhadores */
     const rad=66*ES,cx=rad+24*ES+Math.random()*Math.max(1,PW-(rad+24*ES)*2),fid='c'+G.spawned;
-    for(let i=0;i<10;i++){const a=i/10*TAU;
+    for(let i=0;i<8;i++){const a=i/8*TAU;
       spawnEnemy(E[1],cx+Math.cos(a)*rad,-92*ES+Math.sin(a)*rad,
         {form:'circle',fid,cx,cy:-92*ES,ang:a,rad,fireT:3.4+i*.25});}
-    spawnEnemy(E[0],40*ES,-40*ES,{dive:true});spawnEnemy(E[0],PW-40*ES,-40*ES,{dive:true});}
+    spawnEnemy(E[0],PW/2,-190*ES,{dive:true});}
   else{const side=Math.random()<.5?26*ES:PW-26*ES,other=side< PW/2?PW-26*ES:26*ES;
-    for(let i=0;i<6;i++)spawnEnemy(i%2?E[2]:E[0],side,-30*ES-i*48*ES,{dive:true});
-    for(let i=0;i<3;i++)spawnEnemy(E[1],other,-90*ES-i*56*ES,{dive:true});}
+    for(let i=0;i<4;i++)spawnEnemy(i%2?E[2]:E[0],side,-30*ES-i*54*ES,{dive:true});
+    for(let i=0;i<2;i++)spawnEnemy(E[1],other,-90*ES-i*64*ES,{dive:true});}
   /* escolta extra conforme a fase avança */
-  const extra=st>=6?3:st>=3?2:1;
+  const extra=st>=6?2:st>=3?1:0;
   for(let i=0;i<extra;i++)spawnEnemy(E[i%4],X(),-40*ES-i*70*ES);
-  if(G.enemies.length>38)G.enemies.splice(0,G.enemies.length-38); /* teto p/ não travar */
+  if(G.enemies.length>24)G.enemies.splice(0,G.enemies.length-24); /* teto p/ não travar */
 }
 function enemyShoot(e,spread){
   const p=G.player;if(!p.alive)return;
@@ -1190,7 +1285,7 @@ function enemyShoot(e,spread){
   for(const off of shots)G.ebullets.push({x:e.x,y:e.y+10,vx:Math.cos(base+off)*sp,vy:Math.sin(base+off)*sp,r:4*ES});
 }
 function dropPower(x,y,forced){
-  const cycle=['M','S','B','P','S','M','L','P']; /* P é raro: 2 em 8 */
+  const cycle=['P','M','P','S','P','B','M','L']; /* como na v11: P frequente */
   const kind=forced||cycle[G.carrierCount%cycle.length];
   G.powers.push({x,y,kind,t:0,vy:72*ES});
 }
@@ -1287,7 +1382,7 @@ function updateBoss(dt){
   b.spawnT-=dt;
   if(b.spawnT<=0){b.spawnT=7;const E=STAGES[G.stage].enemies;
       spawnEnemy(E[0],b.x-BOSS_W*.40,b.y+BOSS_H*.38);spawnEnemy(E[1],b.x+BOSS_W*.40,b.y+BOSS_H*.38);
-      spawnEnemy(E[0],b.x-BOSS_W*.18,b.y+BOSS_H*.44);spawnEnemy(E[2],b.x+BOSS_W*.18,b.y+BOSS_H*.44);}
+      spawnEnemy(E[2],b.x,b.y+BOSS_H*.44);}
   /* fumaça de dano */
   b.smokeT-=dt;
   if(b.hp<b.maxhp*.6&&b.smokeT<=0){b.smokeT=.12;
@@ -1363,7 +1458,7 @@ function hurtPlayer(){
   if(G.shield>0){G.shield--;p.invuln=1.4;sparks(p.x,p.y,16,'#37c8ff');sfx.hit();
     showMsg('ESCUDO ABSORVEU O IMPACTO!',1.4);return}
   explode(p.x,p.y,true);sfx.hurt();G.shake=11;G.flash=.35;
-  G.lives--;G.weapon=Math.max(1,G.weapon-2);G.powerCharge=0;G.laser=false;G.missiles=false;
+  G.lives--;G.weapon=Math.max(1,G.weapon-1);if(G.weapon<5)G.laser=false; /* dano derruba só 1 nível, mantém mísseis */
   if(G.lives<0){p.alive=false;G.state='over';G.overT=0;
     if(G.score>G.hi){G.hi=G.score;store.set('hi',G.hi)}
     document.body.classList.remove('playing');musicStop();}
@@ -1377,16 +1472,13 @@ function hurtEnemy(e,dmg,x,y){
       for(let i=0;i<n;i++){const a=Math.PI*(.15+.7*i/(n-1)),sp=118*ES;
         G.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:4*ES});}}
     if(e.type==='carrier')dropPower(e.x,e.y);
-    else if(Math.random()<.012)dropPower(e.x,e.y,Math.random()<.35?'P':'S');}
+    else if(Math.random()<.03)dropPower(e.x,e.y,Math.random()<.5?'P':'S');}
 }
 function applyPower(kind){
   sfx.power();
-  if(kind==='P'){/* progressão lenta: 2 cápsulas P para subir um nível */
-    G.powerCharge++;
-    if(G.powerCharge<2)showMsg('CARGA DO TIRO '+G.powerCharge+'/2 — pegue outro P!',1.6);
-    else{G.powerCharge=0;
-      if(G.weapon<5){G.weapon++;showMsg('TIRO NÍVEL '+G.weapon+'!',1.6)}
-      else{G.laser=true;showMsg('LASER ATIVADO!',1.8)}}}
+  if(kind==='P'){/* como na v11: 1 cápsula sobe um nível */
+    if(G.weapon<5){G.weapon++;showMsg('TIRO NÍVEL '+G.weapon+'!',1.6)}
+    else{G.laser=true;showMsg('LASER ATIVADO!',1.8)}}
   else if(kind==='M'){G.missiles=true;showMsg('MÍSSEIS TELEGUIDOS!',1.8)}
   else if(kind==='S'){G.shield=Math.min(3,G.shield+1);showMsg('ESCUDO +1 ('+G.shield+')',1.6)}
   else if(kind==='B'){G.bombs=Math.min(5,G.bombs+1);showMsg('BOMBA +1 ('+G.bombs+')',1.6)}
@@ -1485,8 +1577,8 @@ function update(dt){
   /* ondas / chefão */
   const BOSS_AT=68;
   if(!G.boss&&G.stageTime<BOSS_AT){G.waveT-=dt;
-    if(G.enemies.length<7)G.waveT=Math.min(G.waveT,.30);
-    if(G.waveT<=0){spawnWave();G.waveT=Math.max(1.25,2.05-G.stage*.15-G.stageTime*.006)/diff().fire;}}
+    if(G.enemies.length<5)G.waveT=Math.min(G.waveT,.55);
+    if(G.waveT<=0){spawnWave();G.waveT=Math.max(1.60,2.55-G.stage*.12-G.stageTime*.004)/diff().fire;}}
   if(!G.boss&&G.stageTime>=BOSS_AT&&G.warningT===0){G.warningT=3.1;G.warningBeepT=0;sfx.siren();}
   if(G.warningT>0){G.warningT-=dt;G.warningBeepT-=dt;
     if(G.warningBeepT<=0&&G.warningT>.4){G.warningBeepT=.72;sfx.siren();}
@@ -1848,7 +1940,7 @@ function drawTitle(g){
   button(g,bx+bw+12,by,bw,LAND?42:48,'HISTÓRIA','#7a4b12',()=>{audioInit();startIntro(null)});
   button(g,bx+(bw+12)*2,by,bw,LAND?42:48,'⚙ OPÇÕES','#1577b6',()=>{G.state='options';syncMusic()});
   if(G.titleMsg)txt(g,G.titleMsg,PW/2,by+(LAND?60:68),13*ES,'#ffd23e','center',true);
-  else if(soundOn&&!audioUnlocked)txt(g,'♪ toque na tela para ativar o som',PW/2,by+(LAND?60:68),13*ES,'#ffd23e','center',true);
+  else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',PW/2,by+(LAND?60:68),13*ES,'#ffd23e','center',true);
   /* tela inicial limpa: instruções só no botão COMO JOGAR */
 }
 
@@ -1875,7 +1967,7 @@ function drawOptions(g){
     ()=>{soundOn=!soundOn;store.set('sound',soundOn);if(soundOn){audioInit();syncMusic()}else musicStop()});
   y+=rowH+(LAND?22:34);
   if(G.titleMsg)txt(g,G.titleMsg,PW/2,y,13*ES,'#ffd23e','center',true);
-  else if(soundOn&&!audioUnlocked)txt(g,'♪ toque na tela para ativar o som',PW/2,y,13*ES,'#ffd23e','center',true);
+  else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',PW/2,y,13*ES,'#ffd23e','center',true);
   button(g,PW/2-110,PH-(LAND?70:96),220,LAND?48:56,'◀ VOLTAR','#c2222e',()=>{G.state='title';syncMusic()});
 }
 function drawHowto(g){
@@ -1967,7 +2059,17 @@ function draw(){
 /* ---------- entrada: toque, mouse, teclado ---------- */
 function toWorld(cx,cy){return{x:(cx-OX)/SCALE,y:(cy-OY)/SCALE}}
 let dragId=null;
-document.addEventListener('pointerdown',()=>audioInit(),{passive:true});
+for(const ev of['pointerdown','touchstart','mousedown','keydown'])
+  document.addEventListener(ev,()=>audioInit(),{passive:true});
+/* Se o navegador já liberou áudio para este site (visitas anteriores, PWA
+   instalado), a música começa sozinha ao abrir; senão, começa no 1º gesto —
+   autoplay com som sem gesto é proibido pelos navegadores. */
+function tryAutoplayAudio(){if(soundOn&&!audioUnlocked)audioInit();}
+addEventListener('load',tryAutoplayAudio);
+addEventListener('pageshow',tryAutoplayAudio);
+addEventListener('focus',tryAutoplayAudio);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tryAutoplayAudio()});
+tryAutoplayAudio();
 cv.addEventListener('pointerdown',e=>{
   audioInit();
   document.body.classList.add('touch');
@@ -2017,6 +2119,9 @@ document.addEventListener('visibilitychange',()=>{
 let lastT=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
+  if(!audioUnlocked&&soundOn&&navigator.getGamepads){
+    try{for(const gp of navigator.getGamepads())
+      if(gp&&gp.buttons.some(b=>b.pressed)){audioInit();break}}catch(e){}}
   let dt=(now-lastT)/1000;lastT=now;
   if(dt>.05)dt=.05;
   update(dt);draw();
@@ -2081,7 +2186,7 @@ if(q.get('demo')==='howto'){
   }
   if(q.get('freeze')){G.paused=false;}
 }
-window.__ESQUADRAO={G,DIFFS,diff,useSpecial,resetRun,startStage,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,STAGES,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,INTRO_LINES,INTRO_DUR,getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
+window.__ESQUADRAO={G,DIFFS,diff,useSpecial,resetRun,startStage,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,INTRO_LINES,INTRO_DUR,audioInit,musicTick,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
 </script>
 </body>
 </html>

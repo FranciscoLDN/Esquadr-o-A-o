@@ -66,12 +66,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 11 botao opcoes`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 13 musicas diferentes por fase`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v11-opcoes` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v13-musicas-diferentes` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -101,3 +101,23 @@ Versão atual do cache: `esquadrao-aco-v11-opcoes` (em `sw.js`).
   suave, sem sombra fotográfica — detalhe vem do desenho em cores chapadas
   com contorno. A cena de vitória não tem mais a sombra escura sobre o
   destroço do chefão.
+
+## Versão 13 — músicas diferentes por fase, ajustes de densidade e power-up
+
+- **Uma composição de rock pesado por fase**: cada uma das 10 fases tem
+  progressão harmônica, riff A/B, melodia/solo de guitarra e levada de
+  bateria próprios — não é o mesmo tema só mudando o andamento. Cada
+  composição tem **64 compassos por volta** (intro → verso → refrão → verso
+  variado → ponte → solo → refrão → solo final, ~1min50) e nas voltas
+  seguintes a ordem das seções muda, a progressão gira e os solos são
+  transpostos/variados, então a música se desenvolve por vários minutos sem
+  loop curto perceptível até o fim da fase e do chefão.
+- **Música da tela inicial o mais imediata possível**: se o navegador já
+  liberou áudio para o site (visitas anteriores/PWA instalado), ela começa
+  sozinha ao abrir; senão começa no primeiro toque/clique/tecla/botão do
+  controle em qualquer lugar da tela, com aviso claro. Autoplay com som sem
+  nenhum gesto é proibido pelos navegadores.
+- **Densidade de inimigos no meio-termo** entre a v11 e a v12: formações um
+  pouco menores, teto de ~27 inimigos e reposição mais espaçada.
+- **Power-up de tiro como na v11**: cápsula P frequente, **1 cápsula sobe um
+  nível** e tomar dano derruba só 1 nível (mantém os mísseis).

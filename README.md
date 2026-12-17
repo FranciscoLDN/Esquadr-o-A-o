@@ -73,7 +73,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v22-chefao-resistente-canhoes` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v26-profundidade-cenario` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -222,3 +222,66 @@ Versão atual do cache: `esquadrao-aco-v22-chefao-resistente-canhoes` (em `sw.js
   quebra em ~5s de tiro concentrado (nível 4); luta completa fase 1 Médio
   ~44s (antes ~19s, com zero canhões destruídos), Fácil ~28s, Difícil ~67s,
   fase 10 Médio com tiro 5 + mísseis ~93s.
+
+
+## Versão 23 — final em quadrinhos e escolha de nave
+
+- Ao derrotar a Nave-Mãe Ômega na fase 10, entra o **final em
+  quadrinhos**: 6 desenhos grandes originais ocupando a maior parte da
+  tela (explosão da nave-mãe, fuga do caça, frotas alienígenas recuando,
+  amanhecer na Terra, retorno à base e o piloto humano do Esquadrão Aço
+  de capacete na mão diante do céu livre), cada um com título e texto
+  abaixo explicando o desfecho da invasão. Botões ANTERIOR, PRÓXIMO e
+  PULAR (teclado: setas/Enter/Espaço avança, Esc pula; controle: A avança).
+- Depois dos quadros, tela de **missão cumprida** com pontos, recorde e
+  precisão da última fase, com JOGAR DE NOVO, REVER FINAL e MENU. Quem já
+  terminou (ou já liberou a fase 10) também encontra **REVER FINAL** na
+  tela inicial; o término fica salvo no aparelho.
+- **Escolha de nave na tela inicial**: 5 caças com desenho próprio, nome e
+  característica refletida no jogo, escolha salva no aparelho —
+  **AÇO-1** equilibrada; **FALCÃO VELOZ** +18% de velocidade e especial um
+  pouco menor; **TITÃ BLINDADO** começa com escudo x2 e é mais lento;
+  **VÍBORA DE FOGO** com cadência de tiro 22% maior; **ESTRELA
+  TEMPESTADE** começa com 3 especiais e especial com dano +35%. Todas
+  começam com 3 bombas e seguem o mesmo ritmo de cápsulas.
+
+## Versão 24 — gancho no final
+
+- O último quadro do final aprovado ganhou o fecho misterioso
+  **“Mas... realmente estamos seguros?”**, em destaque abaixo do texto,
+  com um sinal distante e discreto no céu — margem para um próximo jogo,
+  sem alterar a arte, as 5 naves nem o restante da aventura.
+
+## Versão 25 — final em arte 3D renderizada
+
+- Os 6 quadros finais foram refeitos em **arte 3D/renderizada
+  cinematográfica** (estilo pôster): nave-mãe explodindo sobre a Terra,
+  fuga do caça entre destroços, frotas recuando acima do planeta,
+  amanhecer sobre a cidade, pouso na base com multidão e o piloto de
+  jaqueta vermelha, capacete na mão, punho erguido — com o disco
+  distante no céu do gancho **“Mas... realmente estamos seguros?”**.
+- Textos, títulos, tamanhos de letra, botões e navegação dos quadros
+  **exatamente os mesmos** da v24; as 5 naves escolhíveis e todo o jogo
+  seguem intactos.
+- As imagens são próprias do pacote (`final/final-1.webp` …
+  `final-6.webp`, 960×720, ~596 KB no total), pré-carregadas e guardadas
+  pelo service worker (cache `esquadrao-aco-v25-final-3d`): o final
+  funciona offline/PWA. Recorte com ponto focal por quadro para o
+  caça/piloto (e o disco do gancho) ficarem visíveis em retrato e
+  paisagem; se uma imagem falhar, volta o desenho anterior.
+
+## Versão 26 — profundidade no cenário abaixo da nave
+
+- **Parallax em camadas**: terreno temático rolando devagar, camada
+  intermediária com desenhos grandes do tema de cada fase (copas da
+  floresta, cristas de duna, ondas do oceano, telhados da cidade,
+  cristas de neve, basalto/lava, poças tóxicas, nuvens de tempestade,
+  estratos/cristais da mina e painéis da base espacial) rolando ~35%
+  mais rápido, e nuvens/névoa/fumaça chapadas passando rápido entre o
+  chão e as naves (na base espacial, estrelas rápidas).
+- **Sombras projetadas chapadas** (sem borrão): nave do jogador,
+  inimigos e chefão projetam sombra simples deslocada no cenário,
+  dando sensação de altura; véu de altitude leve separa o chão dos
+  tiros e inimigos, que continuam bem visíveis.
+- Gameplay, cápsulas, chefões, 5 naves e final 3D intactos.
+  Service worker `esquadrao-aco-v26-profundidade-cenario`.

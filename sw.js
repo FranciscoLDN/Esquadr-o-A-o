@@ -1,5 +1,6 @@
-const CACHE='esquadrao-aco-v22-chefao-resistente-canhoes';
-const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
+const CACHE='esquadrao-aco-v26-profundidade-cenario';
+const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png',
+'final/final-1.webp','final/final-2.webp','final/final-3.webp','final/final-4.webp','final/final-5.webp','final/final-6.webp'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });

@@ -68,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 18 continuar na mesma fase bomba especial capsula`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 19 nave mais para tras`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v18-continuar-fase-capsulas` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v19-nave-mais-atras` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -167,3 +167,15 @@ Versão atual do cache: `esquadrao-aco-v18-continuar-fase-capsulas` (em `sw.js`)
   queda aleatória), respeitando o teto de **3 bombas e 3 especiais**.
   O especial deixou de ser barra que enche e virou estoque de cargas,
   mostrado no HUD (💣xN · ⚡xN/3 e marcadores embaixo).
+
+## Versão 19 — nave mais para trás
+
+- A área de movimento vertical foi ampliada: no centro da tela a nave desce
+  bem para trás, perto da parte inferior; perto dos cantos o limite sobe de
+  forma suave para ela nunca ficar embaixo dos botões BOMBA/ESPECIAL.
+- Posição inicial (e retorno após perder nave) também mais para trás.
+- Vale para arrastar o dedo, teclado e controle, em retrato e paisagem.
+- OPÇÕES ganhou **BOTÃO DE ATIRAR** liga/desliga (escolha salva no aparelho):
+  desligado é o padrão atual (tiro automático, sem botão); ligado aparece o
+  botão TIRO grande acima do BOMBA e a nave só atira segurando TIRO
+  (celular), espaço (PC) ou A (controle).

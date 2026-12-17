@@ -1,4 +1,4 @@
-const CACHE='esquadrao-aco-v18-continuar-fase-capsulas';
+const CACHE='esquadrao-aco-v19-nave-mais-atras';
 const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

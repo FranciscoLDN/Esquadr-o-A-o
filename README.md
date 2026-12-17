@@ -68,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 19 nave mais para tras`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 20 combo bonus chefao enfurecido`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v19-nave-mais-atras` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v20-combo-bonus-chefao` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -179,3 +179,22 @@ Versão atual do cache: `esquadrao-aco-v19-nave-mais-atras` (em `sw.js`).
   desligado é o padrão atual (tiro automático, sem botão); ligado aparece o
   botão TIRO grande acima do BOMBA e a nave só atira segurando TIRO
   (celular), espaço (PC) ou A (controle).
+
+
+## Versão 20 — combo, bônus e chefão enfurecido
+
+- **Chefão com segunda fase**: ao cair para metade da vida, ele enfurece com
+  aviso visual e sonoro, move-se mais rápido, atira com mais frequência,
+  acrescenta tiros laterais ao padrão próprio e usa o tiro radial.
+- **Aviso de tiro vindo**: torres do chefão e inimigos grandes acendem um
+  brilho amarelo/vermelho na boca do canhão instantes antes de atirar.
+- **Combo de pontos**: destruir naves/torres em sequência sem tomar dano
+  aumenta o combo; o multiplicador sobe até **x5**, aparece discreto no HUD
+  e zera ao tomar dano.
+- **Fase bônus curta** depois das fases 3, 6 e 9: 18 segundos coletando
+  estrelas de pontos e cápsulas, sem inimigos e sem morrer; ao terminar,
+  segue para a próxima fase.
+- **Vibração curta** no celular ao explodir nave grande/torre/chefão e ao
+  tomar dano, quando o navegador suporta.
+- Quantidade de inimigos, ritmo das cápsulas e dificuldade não foram
+  alterados nesta versão.

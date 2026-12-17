@@ -6,30 +6,49 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
 
 ## Conteúdo
 
-- **História de abertura** ao iniciar: texto amarelo subindo em perspectiva
-  sobre fundo de estrelas, com botão PULAR (toque/clique/tecla pula) e opção
-  HISTÓRIA na tela inicial para rever.
-- **5 fases** com cenários texturizados que rolam: Floresta Verde, Deserto
-  Dourado, Oceano Profundo, Cidade Destruída e Base Espacial.
+- **História de abertura** ao iniciar: texto amarelo grande subindo em
+  perspectiva sobre fundo de estrelas, com tempo de sobra para ler, botão
+  PULAR (toque/clique/tecla pula) e opção HISTÓRIA na tela inicial para rever.
+  A história deixa claro que foi uma **invasão alienígena**: a armada
+  alienígena invadiu a Terra, dez frotas alienígenas tomaram os territórios,
+  os chefões são máquinas de guerra alienígenas, a Nave-Mãe Ômega comanda a
+  invasão da base espacial e o piloto do Esquadrão Aço é a última defesa da
+  Terra. A música da tela inicial e da abertura é tensa, de guerra iminente.
+- **10 fases** todas diferentes, com cenários texturizados que rolam: Floresta
+  Verde, Deserto Dourado, Oceano Profundo, Cidade Destruída, Montanhas
+  Geladas, Rio de Lava, Pântano Tóxico, Céu da Tempestade, Mina Abissal e
+  Base Espacial.
 - **Chefão gigante no fim de cada fase**: aviso de ALERTA com sirene e tela
   escurecendo antes da descida; nave-mãe metálica ocupando a tela, com 6
   torres giratórias destrutíveis, núcleo brilhante (ponto fraco, dano
   dobrado), barra de vida, leque de tiros, tiro radial quando enfurecido e
   reforços. Ao morrer, as torres explodem uma a uma em cadeia, com tremor
   de tela e clarão final. Cada fase tem nome e cor próprios.
-- **Inimigos variados**: drones, caças que mergulham, bombardeiros, naves que
-  serpenteiam, cargueiros que soltam power-up e formações em V e em círculo.
+- **Inimigos são só naves e helicópteros**, com silhueta e comportamento
+  diferentes em cada fase: drones, naves serpenteantes, caças, interceptadores
+  em zigue-zague, naves-dardo kamikaze, naves circulares, naves patrulha de
+  asas largas, naves furtivas que piscam, naves de assalto, naves bimotor que
+  avançam em carga, bombardeiros, cargueiros de power-up, helicópteros que
+  pairam, helicópteros de ataque com foguetes e helicópteros de transporte —
+  além das formações em V e em círculo.
 - **Nave do jogador** com rastro de propulsor e inclinação ao mover para os
   lados; **tela de fase completa** com pontos, pontos da fase, precisão dos
   tiros e recorde.
 - **Power-ups**: P sobe o tiro (duplo → triplo → quádruplo → quíntuplo →
   laser), M mísseis teleguiados, S escudo, B bomba extra, ♥ vida extra.
 - **Bomba limitada** que limpa os tiros inimigos e danifica tudo na tela.
+- **Especial ⚡ Tempestade de Aço**: enche destruindo naves; cheio (100%), botão ESPECIAL (celular), E (PC) ou Y (controle) limpa os tiros e danifica tudo.
+- **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas/bombas iniciais e pontos), orientação Vertical/Horizontal e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
 - Vidas, continue pela fase liberada, recorde e progresso salvos no aparelho.
 - **Tela cheia responsiva**: no retrato, sem faixas pretas nem painéis laterais;
   na paisagem, painéis finos nas bordas e o restante todo de área de jogo.
   Chefão, formações, HUD e limites acompanham a proporção da tela.
-- Som sintetizado: música, tiros, explosões, alarme do chefão.
+- Som sintetizado: música tensa na tela inicial/abertura a partir do primeiro
+  toque/clique (bloqueio de autoplay do navegador); nas fases, **rock pesado**
+  com guitarra distorcida simulada, baixo e bateria (bombo, caixa e chimbal),
+  com riff, tom e andamento variando por fase; fanfarra de vitória em guitarra
+  ao destruir o chefão. Botão SOM LIGADO/DESLIGADO dentro de OPÇÕES, com a
+  preferência salva no aparelho.
 - PWA: dá para instalar na tela inicial e jogar offline depois da 1ª abertura.
 
 ## Controles
@@ -37,9 +56,9 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
 - **Tiro automático**: a nave atira sozinha o tempo todo durante o jogo, com
   ou sem dedo na tela — não há botão de atirar.
 - **Celular**: arraste o dedo para mover; botão BOMBA grande no canto;
-  ❚❚ pausa; DEITAR gira a tela (vertical/horizontal).
-- **PC**: setas ou WASD movem, B/X bomba, P pausa.
-- **Controle Bluetooth/USB**: analógico ou setas movem, B bomba, Start pausa.
+  ❚❚ pausa. A escolha Vertical/Horizontal fica só dentro de OPÇÕES na tela inicial; não há DEITAR durante o jogo.
+- **PC**: setas ou WASD movem, B/X bomba, E especial, P pausa.
+- **Controle Bluetooth/USB**: analógico ou setas movem, B bomba, Y especial, Start pausa.
 
 ## Publicar (Francisco)
 
@@ -47,9 +66,9 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 5 tela cheia`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 11 botao opcoes`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v5-tela-cheia` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v11-opcoes` (em `sw.js`).

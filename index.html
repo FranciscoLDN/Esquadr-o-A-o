@@ -793,8 +793,11 @@ const sprBoss=STAGES.map((_,i)=>bossSprite(i));
 function drawTurret(g,x,y,ang,dead,fireT){
   g.save();g.translate(x,y);g.scale(ES,ES);
   g.drawImage(sprTurretBase,-15,-15);
-  if(dead){g.fillStyle='rgba(20,20,24,.75)';g.beginPath();g.arc(0,0,13,0,TAU);g.fill();
-    g.fillStyle='#3a3a40';g.fillRect(-8,-3,16,5);g.restore();return}
+  if(dead){/* arma destruída: cratera queimada + cano quebrado, não atira mais */
+    g.fillStyle='#141418';g.beginPath();g.arc(0,0,15,0,TAU);g.fill();
+    g.strokeStyle='#ff7a1a';g.lineWidth=2;g.beginPath();g.arc(0,0,13,0,TAU);g.stroke();
+    g.save();g.rotate(.8);g.fillStyle='#2c2c32';g.fillRect(-3,-16,6,15);g.restore();
+    g.fillStyle='#000';g.beginPath();g.arc(0,0,6,0,TAU);g.fill();g.restore();return}
   g.rotate(ang);
   R(g,-3,-26,6,20,'#22262f');R(g,-3,-26,2,20,'#79828f');R(g,-4,-29,8,5,'#14161c');
   g.fillStyle='#454e59';g.beginPath();g.arc(0,0,9,0,TAU);g.fill();
@@ -1186,18 +1189,18 @@ const G={
   time:0,stageTime:0,scroll:0,shake:0,flash:0,msg:'',msgT:0,
   player:{x:PW/2,y:playerHomeY(),vx:0,vy:0,alive:true,invuln:0,fireCd:0,missileCd:0,tilt:0,trailT:0,prevX:PW/2},
   bullets:[],ebullets:[],enemies:[],parts:[],powers:[],popups:[],missilesArr:[],
-  boss:null,waveT:0,spawned:0,carrierCount:0,paused:false,overT:0,clearT:0,warningT:0,warningBeepT:0,
+  boss:null,waveT:0,spawned:0,carrierCount:0,killsNoDrop:0,paused:false,overT:0,clearT:0,warningT:0,warningBeepT:0,
   shots:0,hits:0,stageScore0:0,newRecord:false,combo:0,comboT:0,bonus:null,
   introT:0,introNext:null,introPadPrev:false,victoryT:0,wreck:null,
 };
 G_READY=true;
 const keys={};let touchMove=null;
 function resetRun(stage){
-  const d=diff();G.stage=stage;G.score=0;G.combo=0;G.comboT=0;G.bonus=null;G.lives=d.lives;G.bombs=0;G.weapon=1;G.powerCharge=0;G.missiles=false;G.laser=false;G.shield=0;G.special=0; /* bomba e especial: só pegando cápsula durante a fase, máx. 3 de cada */
+  const d=diff();G.stage=stage;G.score=0;G.combo=0;G.comboT=0;G.bonus=null;G.lives=d.lives;G.bombs=3;G.weapon=1;G.powerCharge=0;G.missiles=false;G.laser=false;G.shield=0;G.special=2; /* começa com 3 bombas e 2 especiais; gastou, só repõe pegando cápsula durante a fase, máx. 3 de cada */
   startStage(stage);
 }
 function startStage(stage){
-  G.stage=stage;G.unlocked=Math.max(G.unlocked,stage);store.set('unlocked',G.unlocked); /* fase alcançada fica liberada: morrer nela continua nela */G.state='playing';G.stageTime=0;G.waveT=1.2;G.spawned=0;G.carrierCount=0;
+  G.stage=stage;G.unlocked=Math.max(G.unlocked,stage);store.set('unlocked',G.unlocked); /* fase alcançada fica liberada: morrer nela continua nela */G.state='playing';G.stageTime=0;G.waveT=1.2;G.spawned=0;G.carrierCount=0;G.killsNoDrop=0;
   G.bullets.length=G.ebullets.length=G.enemies.length=G.parts.length=G.powers.length=G.missilesArr.length=0;
   G.boss=null;G.bonus=null;G.warningT=0;G.warningBeepT=0;G.paused=false;
   G.shots=0;G.hits=0;G.stageScore0=G.score;G.newRecord=false;
@@ -1358,7 +1361,7 @@ function spawnEnemy(type,x,y,opts){
 function spawnWave(){
   const st=G.stage,E=STAGES[st].enemies;
   if(G.enemies.length>14)return; /* menos inimigos na tela, a pedido do Francisco */
-  const seq=[0,1,6,2,3,7,4,5,6,1,0,2];
+  const seq=[0,4,6,2,3,7,4,5,6,1,0,2]; /* cargueiro já na 2ª onda: primeira cápsula P cedo */
   const pat=seq[G.spawned%seq.length];G.spawned++;
   const X=()=>50*ES+Math.random()*Math.max(1,PW-100*ES);
   if(pat===0){const x=X();
@@ -1399,7 +1402,9 @@ function enemyShoot(e,spread){
 }
 function dropPower(x,y,forced){
   const cycle=['P','B','M','P','E','S','P','B','M','E','L']; /* P frequente; B bomba e E especial vêm de cápsula */
-  const kind=forced||cycle[G.carrierCount%cycle.length];
+  /* carrierCount já foi incrementado ao nascer o cargueiro: -1 faz o 1º cargueiro soltar P (antes soltava B) */
+  const kind=forced||cycle[Math.max(0,G.carrierCount-1)%cycle.length];
+  G.killsNoDrop=0;
   G.powers.push({x,y,kind,t:0,vy:72*ES});
 }
 
@@ -1502,6 +1507,10 @@ function updateBoss(dt){
   b.spawnT-=dt;
   if(b.spawnT<=0){b.spawnT=7;const E=STAGES[G.stage].enemies;
       spawnEnemy(E[0],b.x-BOSS_W*.40,b.y+BOSS_H*.38);spawnEnemy(E[1],b.x+BOSS_W*.40,b.y+BOSS_H*.38);}
+  /* fumaça das armas destruídas e das quase quebrando */
+  for(const tr of b.turrets){
+    if((tr.dead||tr.hp<tr.maxhp*.35)&&Math.random()<dt*7)
+      G.parts.push({x:b.x+tr.dx,y:b.y+tr.dy-8*ES,vx:(Math.random()-.5)*16*ES,vy:-42*ES,t:0,life:.9,size:10*ES,kind:'smoke'});}
   /* fumaça de dano */
   b.smokeT-=dt;
   if(b.hp<b.maxhp*.6&&b.smokeT<=0){b.smokeT=.12;
@@ -1518,17 +1527,33 @@ function checkBossPhase(){
     sfx.bossPhase();buzz([45,35,70]);
   }
 }
+function hurtTurret(tr,amount){
+  const b=G.boss;if(!b||tr.dead)return;
+  tr.hp-=amount;tr.flash=.08;
+  if(tr.hp<=0){tr.dead=true;explode(b.x+tr.dx,b.y+tr.dy,true);sfx.boom(true);buzz(40);
+    G.shake=Math.max(G.shake,8);G.flash=Math.max(G.flash,.18);
+    addScore(800,b.x+tr.dx,b.y+tr.dy,registerKill());
+    /* cada arma destruída derruba um pedaço da nave: 6 armas ≈ 1/3 da vida do chefão */
+    b.hp-=Math.round(b.maxhp*.055);
+    const left=b.turrets.filter(t=>!t.dead).length;
+    if(left>0)showMsg('💥 ARMA DO CHEFÃO DESTRUÍDA! Restam '+left,1.7);
+    else showMsg('💥 TODAS AS ARMAS DESTRUÍDAS — NÚCLEO EXPOSTO!',2.2);
+    checkBossPhase();checkBossDeath();}
+}
 function damageBoss(amount,x,y){
   const b=G.boss;if(!b||b.dead||b.phase==='enter')return;
-  /* torre atingida? */
+  /* bomba/especial acertam a nave inteira: também quebram as armas */
+  if(amount>=40)for(const tr of[...b.turrets])hurtTurret(tr,Math.round(amount*.55));
+  if(b.dead)return;
+  /* arma de tiro atingida? (a mais perto do impacto, alvo generoso) */
+  let near=null,nearD=(36*ES)*(36*ES);
   for(const tr of b.turrets){if(tr.dead)continue;
-    if(dist2(x,y,b.x+tr.dx,b.y+tr.dy)<(26*ES)*(26*ES)){
-      tr.hp-=amount;tr.flash=.08;sparks(x,y,3,'#ffd23e');sfx.bossHit(false);
-      if(tr.hp<=0){tr.dead=true;explode(b.x+tr.dx,b.y+tr.dy,false);sfx.boom(false);buzz(35);
-        addScore(800,b.x+tr.dx,b.y+tr.dy,registerKill());b.hp-=40;checkBossPhase();checkBossDeath();}
-      return;}}
-  /* núcleo = ponto fraco (dano dobrado) */
-  if(dist2(x,y,b.x,b.y+8*ES)<(30*ES)*(30*ES)){b.hp-=amount*2;b.flash=.06;sparks(x,y,5,'#ff7a1a');sfx.bossHit(true);}
+    const d=dist2(x,y,b.x+tr.dx,b.y+tr.dy);
+    if(d<nearD){nearD=d;near=tr}}
+  if(near){sparks(x,y,3,'#ffd23e');sfx.bossHit(false);hurtTurret(near,amount);return}
+  /* núcleo = ponto fraco (dano dobrado; triplicado com todas as armas destruídas) */
+  const exposed=b.turrets.every(t=>t.dead);
+  if(dist2(x,y,b.x,b.y+8*ES)<(30*ES)*(30*ES)){b.hp-=amount*(exposed?3:2);b.flash=.06;sparks(x,y,5,'#ff7a1a');sfx.bossHit(true);}
   else{b.hp-=amount;b.flash=.04;sparks(x,y,2,'#cfd5dd');sfx.bossHit(false);}
   checkBossPhase();checkBossDeath();
 }
@@ -1647,8 +1672,14 @@ function hurtEnemy(e,dmg,x,y){
       for(let i=0;i<n;i++){const a=Math.PI*(.15+.7*i/(n-1)),sp=168*ES; /* leque sai rápido, sem inundar a tela */
         G.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:4*ES});}}
     if(e.type==='carrier')dropPower(e.x,e.y);
-    else if(Math.random()<.03){const r=Math.random(); /* mesmo ritmo de queda dos tiros, só incluindo bomba/especial */
-      dropPower(e.x,e.y,r<.4?'P':r<.6?'B':r<.8?'E':'S');}}
+    else{G.killsNoDrop++;
+      /* garantia: no máximo 12 naves destruídas sem cápsula — a 12ª solta P
+         (ou o que estiver faltando, se o tiro já estiver no máximo) */
+      if(G.killsNoDrop>=12){
+        const kind=(G.weapon<5||!G.laser)?'P':G.bombs<3?'B':G.special<3?'E':'S';
+        dropPower(e.x,e.y,kind);}
+      else if(Math.random()<.06){const r=Math.random(); /* queda aleatória com P como cápsula mais comum */
+        dropPower(e.x,e.y,r<.5?'P':r<.68?'B':r<.86?'E':'S');}}}
 }
 function applyPower(kind){
   if(kind==='STAR'){sfx.power();if(G.bonus)G.bonus.stars++;addScore(250);return}
@@ -2001,7 +2032,12 @@ function drawGame(g){
       g.moveTo(b.x+ex-7*ES,b.y+BOSS_H*.44);g.lineTo(b.x+ex+7*ES,b.y+BOSS_H*.44);g.lineTo(b.x+ex,b.y+BOSS_H*.44+fl);g.fill();
     }
     drawShip(g,sprBoss[G.stage],b.x,b.y,BOSS_W,BOSS_H,b.flash,0);
-    for(const tr of b.turrets)drawTurret(g,b.x+tr.dx,b.y+tr.dy,tr.ang,tr.dead,b.phase==='fight'&&!b.dead?tr.fireT:null);
+    for(const tr of b.turrets){drawTurret(g,b.x+tr.dx,b.y+tr.dy,tr.ang,tr.dead,b.phase==='fight'&&!b.dead?tr.fireT:null);
+      /* vida de cada arma: dá para ver a arma quebrando */
+      if(!tr.dead&&!b.dead&&tr.hp<tr.maxhp){
+        const tw=40*ES,tx=b.x+tr.dx-tw/2,ty=b.y+tr.dy-34*ES;
+        R(g,tx,ty,tw,6*ES,'rgba(10,12,20,.85)');
+        R(g,tx+1,ty+1,(tw-2)*clamp(tr.hp/tr.maxhp,0,1),4*ES,tr.hp<tr.maxhp*.35?'#ff3b57':'#ffd23e');}}
     /* núcleo pulsante */
     if(!b.dead){const pr=(27+Math.sin(G.time*6)*4)*ES;
       g.strokeStyle=b.phase2?'#ff3b57':'#ffd23e';g.lineWidth=b.phase2?5:3;
@@ -2175,7 +2211,7 @@ function drawTitle(g){
   button(g,PW/2-playW/2,playY,playW,playH,'▶ JOGAR','#c2222e',()=>{audioInit();startIntro(()=>resetRun(0))});
   let nextY=playY+playH+(LAND?8:12);
   if(G.unlocked>0){button(g,PW/2-playW/2,nextY,playW,42,'CONTINUAR · FASE '+(G.unlocked+1),'#1577b6',
-    ()=>{audioInit();G.score=0;G.lives=diff().lives;G.bombs=0;G.special=0;G.weapon=1;G.powerCharge=0;G.missiles=false;G.laser=false;G.shield=0;startStage(G.unlocked)});
+    ()=>{audioInit();G.score=0;G.lives=diff().lives;G.bombs=3;G.special=2;G.weapon=1;G.powerCharge=0;G.missiles=false;G.laser=false;G.shield=0;startStage(G.unlocked)});
     nextY+=LAND?50:54;}
   /* seleção de fase liberada: 10 fases em duas fileiras */
   txt(g,'FASES',PW/2,nextY+8,13*ES,'#9aa4b2','center',true);
@@ -2244,8 +2280,9 @@ function drawHowto(g){
     ['💣 Bomba','Limpa tiros e danifica tudo'],
     ['⚡ Especial','Tempestade de Aço;'],
     ['','estoque de até 3 cargas'],
-    ['👹 Chefão','Destrua torres, acerte'],
-    ['','o núcleo: dano dobrado!'],
+    ['👹 Chefão','Destrua cada arma dele:'],
+    ['','para de atirar e derruba a nave'],
+    ['','Sem armas, núcleo exposto: x3'],
     ['⚠ Metade','Chefão enfurece e muda'],
     ['','o padrão de ataque'],
     ['★ Combo','Destrua em sequência sem'],
@@ -2255,7 +2292,7 @@ function drawHowto(g){
   ];
   if(LAND){
     lines.forEach(([a,b],i)=>{
-      const col=i<11?0:1,row=i<11?i:i-11,x=PW*(col?.51:.04),y=78+row*34;
+      const half=Math.ceil(lines.length/2),col=i<half?0:1,row=i<half?i:i-half,x=PW*(col?.51:.04),y=64+row*25;
       if(a)txt(g,a,x,y,15*ES,'#37c8ff','left',true);
       txt(g,b,x+(a?104*ES:0),y,12*ES,'#fff','left');
     });
@@ -2284,7 +2321,7 @@ function drawClear(g){
     txt(g,r[1],panelX+panelW-24,y,16*ES,i===3&&G.newRecord?'#ffd23e':'#fff','right',true);});
   if(G.stage<9)button(g,PW/2-150,PH/2+82,300,58,
     BONUS_AFTER.includes(G.stage)?'▶ FASE BÔNUS':'▶ PRÓXIMA FASE','#0e9c6e',
-    ()=>{G.lives=Math.min(5,G.lives+1);G.bombs=Math.min(3,G.bombs+1);
+    ()=>{G.lives=Math.min(5,G.lives+1); /* bomba/especial não ganham de presente: só cápsula */
       if(BONUS_AFTER.includes(G.stage))startBonus(G.stage+1);else startStage(G.stage+1)});
   else txt(g,'Você destruiu a Nave-Mãe Ômega!',PW/2,PH/2+104,15*ES,'#fff');
   button(g,PW/2-110,PH/2+152,220,46,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
@@ -2413,7 +2450,7 @@ if(q.get('demo')==='howto'){
   G.introT=clamp(parseFloat(q.get('introT')||'11')||11,0,INTRO_DUR-1);
 }else if(q.get('demo')){
   const st=clamp(parseInt(q.get('stage')||'0',10)||0,0,9);
-  resetRun(st);G.weapon=3;G.missiles=true;G.shield=1;G.bombs=2;G.special=2;G.msgT=0;
+  resetRun(st);G.weapon=3;G.missiles=true;G.shield=1;G.bombs=3;G.special=2;G.msgT=0;
   if(q.get('demo')==='warning'){
     G.enemies.length=0;G.stageTime=68;G.warningT=3.1;G.warningBeepT=9;
     G.player.x=PW/2;G.player.y=playerHomeY();
@@ -2442,7 +2479,7 @@ if(q.get('demo')==='howto'){
     G.combo=14;G.comboT=3;G.player.x=PW/2;G.player.y=playerHomeY();
   }else if(q.get('demo')==='boss'){
     G.enemies.length=0;spawnBoss();G.boss.y=G.boss.ty;G.boss.phase='fight';
-    G.boss.turrets[0].dead=true;G.boss.hp=G.boss.maxhp*.72;
+    G.boss.turrets[0].dead=true;G.boss.turrets[2].dead=true;G.boss.turrets[1].hp=G.boss.turrets[1].maxhp*.3;G.boss.hp=G.boss.maxhp*.72;
     explode(G.boss.x+G.boss.turrets[1].dx,G.boss.y+G.boss.turrets[1].dy,true);explode(PW/2-70*ES,PH*.55,false);
     for(let i=0;i<7;i++)G.bullets.push({x:PW/2+(i-3)*20*ES,y:PH*.76-i*26*ES,vx:0,vy:-560*ES,r:4*ES,dmg:1});
     for(let i=0;i<6;i++)G.ebullets.push({x:PW*(.18+i*.13),y:PH*.60+(i%3)*36*ES,vx:0,vy:120*ES,r:4.5*ES});

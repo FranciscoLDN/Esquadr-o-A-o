@@ -68,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 20 combo bonus chefao enfurecido`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 21 estoque inicial capsula P armas do chefao`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v20-combo-bonus-chefao` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v21-estoque-capsula-armas` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -198,3 +198,9 @@ Versão atual do cache: `esquadrao-aco-v20-combo-bonus-chefao` (em `sw.js`).
   tomar dano, quando o navegador suporta.
 - Quantidade de inimigos, ritmo das cápsulas e dificuldade não foram
   alterados nesta versão.
+
+## Versão 21 — estoque inicial, cápsula P garantida e armas do chefão
+
+- Começa a partida (e o continuar) com **3 bombas e 2 especiais**; gastou, só repõe pegando cápsula durante a fase (teto 3/3). Próxima fase não presenteia bomba.
+- Cápsula de tiro (P) corrigida: cargueiro já na 2ª onda e o primeiro solta P (antes o ciclo começava em B); queda aleatória de 6% com P como cápsula mais comum e garantia de no máximo 12 naves destruídas sem cápsula (a 12ª solta P).
+- Cada arma/torre do chefão é destrutível individualmente, com barrinha de vida própria, fumaça e destroço queimado; arma destruída para de atirar, explode e derruba ~5,5% da vida da nave (6 armas ≈ 1/3). Sem armas, o núcleo fica exposto e toma dano triplicado. Bomba/especial também quebram as armas.

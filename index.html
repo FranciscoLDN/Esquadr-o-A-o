@@ -25,6 +25,7 @@
   body.playing.firebtn #btnFire{display:flex!important}
   #btnSpecial:not(.ready){opacity:.55}
   body.playing .tbtn{display:flex}
+  body.photo .tbtn{display:none!important}
   body.playing #btnPause{display:flex}
   @media (orientation:landscape) and (max-height:500px){
     #btnBomb{width:76px;height:76px;right:calc(10px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font-size:13px}
@@ -1978,11 +1979,50 @@ function pollGamepad(){
     break;}
 }
 function togglePause(){if(G.state==='playing'){G.paused=!G.paused;if(G.paused)musicStop();else musicStart()}}
+/* pausa igual a da Luma: Continuar / Modo foto / Menu.
+   A foto sai limpa (sem pausa, HUD nem botoes de toque) e nao despausa
+   a partida; o menu preserva fase liberada e recorde ja salvos. */
+let photoClean=false,photoFlash=0,pauseNotice='',pauseNoticeUntil=0;
+function goMenuFromPause(){
+  if(G.state!=='playing')return;
+  if(G.score>G.hi){G.hi=G.score;store.set('hi',G.hi)}
+  G.unlocked=Math.max(G.unlocked,G.stage);store.set('unlocked',G.unlocked);
+  G.paused=false;G.bonus=null;G.warningT=0;touchMove=null;dragId=null;
+  G.state='title';G.stage=0;document.body.classList.remove('playing');syncMusic();
+}
+function takePhoto(){
+  if(G.state!=='playing'||photoClean)return;
+  audioInit();
+  const wasPaused=G.paused;
+  photoClean=true;photoFlash=0;G.paused=false;document.body.classList.add('photo');
+  let dataUrl=null;
+  try{draw();dataUrl=cv.toDataURL('image/png')}catch(e){}
+  photoClean=false;G.paused=wasPaused;document.body.classList.remove('photo');
+  photoFlash=.35;try{draw()}catch(e){}
+  if(!dataUrl){pauseNotice='📸 Não deu para salvar a foto neste aparelho.';pauseNoticeUntil=performance.now()+2600;return}
+  let blob=null;
+  try{const bin=atob(dataUrl.split(',')[1]),arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    blob=new Blob([arr],{type:'image/png'});}catch(e){}
+  const file=blob?new File([blob],'esquadrao-aco-foto.png',{type:'image/png'}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Esquadrão Aço — JWJ Produções'})
+      .then(()=>{pauseNotice='📸 Foto pronta!';pauseNoticeUntil=performance.now()+2600;sfx.power()})
+      .catch(()=>{});
+  }else{
+    const a=document.createElement('a');
+    a.download='esquadrao-aco-foto.png';a.href=dataUrl;
+    document.body.appendChild(a);a.click();a.remove();
+    pauseNotice='📸 Foto salva!';pauseNoticeUntil=performance.now()+2600;sfx.power();
+  }
+  buzz(20);
+}
 function update(dt){
   G.time+=dt;
   if(G.msgT>0)G.msgT-=dt;
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*26);
   if(G.flash>0)G.flash=Math.max(0,G.flash-dt*1.6);
+  if(photoFlash>0)photoFlash=Math.max(0,photoFlash-dt);
   /* partículas e popups sempre */
   for(const pt of G.parts){pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;
     if(pt.kind==='smoke'){pt.vy-=14*dt;pt.size+=10*dt}
@@ -2271,7 +2311,7 @@ function drawShip(g,spr,x,y,w,h,flash,tilt){
 function muzzleGlow(g,x,y,fireT,scale){
   if(fireT==null||fireT<0||fireT>.34)return;
   const k=1-fireT/.34,pulse=.72+.28*Math.sin(G.time*34);
-  const r=(7+11*k)*(scale||ES)*pulse;
+  const r=Math.max(.1,(7+11*k)*(scale||ES)*pulse);
   g.save();
   g.globalAlpha=.32+.5*k;g.fillStyle='#ff3b57';
   g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
@@ -2417,23 +2457,23 @@ function drawGame(g){
   }
   /* partículas */
   for(const pt of G.parts){
-    const k=1-pt.t/pt.life;
+    const k=clamp(1-pt.t/pt.life,0,1);
     if(pt.kind==='flash'){g.globalAlpha=k*.75;g.fillStyle='#ff7a1a';g.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU,rr=i%2?pt.size*.22:pt.size/2;const fx=pt.x+Math.cos(a)*rr,fy=pt.y+Math.sin(a)*rr;i?g.lineTo(fx,fy):g.moveTo(fx,fy);}g.closePath();g.fill();g.globalAlpha=1;}
     else if(pt.kind==='smoke'){g.globalAlpha=k*.38;g.fillStyle='#3a3f47';
-      g.beginPath();g.arc(pt.x,pt.y,pt.size/2,0,TAU);g.fill();g.globalAlpha=1;}
+      g.beginPath();g.arc(pt.x,pt.y,Math.max(.1,pt.size/2),0,TAU);g.fill();g.globalAlpha=1;}
     else if(pt.kind==='trail'){g.globalAlpha=k*.55;
       g.fillStyle=k>.6?'#bffcff':k>.32?'#37c8ff':'#1577b6';
-      g.beginPath();g.arc(pt.x,pt.y,pt.size*k+1,0,TAU);g.fill();g.globalAlpha=1;}
+      g.beginPath();g.arc(pt.x,pt.y,Math.max(.1,pt.size*k+1),0,TAU);g.fill();g.globalAlpha=1;}
     else if(pt.kind==='spark'){g.globalAlpha=k;R(g,pt.x-1.5,pt.y-1.5,3,3,pt.color||'#ffd23e');g.globalAlpha=1;}
     else{g.globalAlpha=Math.min(1,k*1.6);
       g.fillStyle=k>.72?'#fff3b0':k>.45?'#ffd23e':k>.22?'#ff7a1a':'#c2222e';
-      g.beginPath();g.arc(pt.x,pt.y,pt.size*k+1,0,TAU);g.fill();g.globalAlpha=1;}
+      g.beginPath();g.arc(pt.x,pt.y,Math.max(.1,pt.size*k+1),0,TAU);g.fill();g.globalAlpha=1;}
   }
   for(const pp of G.popups)txt(g,pp.txt,pp.x,pp.y,13*ES,'#ffd23e','center',true);
   if(G.flash>0){g.fillStyle='rgba(255,240,200,'+G.flash+')';g.fillRect(0,0,PW,PH)}
   g.restore();
-  /* HUD compacto (painéis estreitos no retrato) */
-  {
+  /* HUD compacto (painéis estreitos no retrato); fora da foto */
+  if(!photoClean){
     R(g,0,0,PW,34*ES,'rgba(8,10,18,.72)');
     txt(g,'PONTOS '+G.score,8*ES,17*ES,12*ES,'#ffd23e','left',true);
     txt(g,'F'+(G.stage+1)+' · '+diff().label,PW<520?PW/2-46*ES:PW/2+18*ES,17*ES,12*ES,'#fff','center',true); /* sem sobrepor 💣/⚡ no retrato */
@@ -2448,21 +2488,21 @@ function drawGame(g){
      for(let i=0;i<3;i++)R(g,bx2+3+i*(bw2-6)/3,by2+2,(bw2-6)/3-3,9*ES,i<G.special?'#37c8ff':'rgba(255,255,255,.16)');
      txt(g,'⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡'),PW/2,by2+6.5*ES,10*ES,'#fff','center',true);}
   }
-  if(G.combo>=2&&G.state==='playing'){
+  if(!photoClean&&G.combo>=2&&G.state==='playing'){
     const cw=150*ES,cx=8*ES,cy=(G.boss?68:38)*ES; /* abaixo da barra do chefão */
     R(g,cx,cy,cw,24*ES,'rgba(8,10,18,.68)');
     g.strokeStyle='#ffd23e';g.lineWidth=1.5;g.strokeRect(cx,cy,cw,24*ES);
     txt(g,'COMBO '+G.combo+' · x'+comboMult(),cx+cw/2,cy+12*ES,13*ES,'#ffd23e','center',true);
     R(g,cx+3,cy+20*ES,(cw-6)*clamp(G.comboT/3.5,0,1),2.5*ES,'#37c8ff');
   }
-  if(G.bonus&&G.state==='playing'){
+  if(!photoClean&&G.bonus&&G.state==='playing'){
     const bw3=Math.min(PW-36*ES,430),bx3=(PW-bw3)/2,by3=68*ES;
     R(g,bx3,by3,bw3,34*ES,'rgba(8,10,18,.78)');
     g.strokeStyle='#ffd23e';g.lineWidth=2;g.strokeRect(bx3,by3,bw3,34*ES);
     txt(g,'★ FASE BÔNUS ★  '+Math.ceil(Math.max(0,G.bonus.t))+'s  ·  '+G.bonus.collected+' itens',
       PW/2,by3+17*ES,14*ES,'#ffd23e','center',true);
   }
-  if(G.msgT>0&&G.msg){
+  if(!photoClean&&G.msgT>0&&G.msg){
     const a=clamp(G.msgT,0,1);
     g.globalAlpha=a;
     const mw=Math.min(PW-28*ES,620),mx=(PW-mw)/2;
@@ -2472,7 +2512,7 @@ function drawGame(g){
     txt(g,G.msg,PW/2,my+22*ES,(G.msg.length>34?13:16)*ES,'#ffd23e','center',true);
     g.globalAlpha=1;
   }
-  if(G.warningT>0){
+  if(!photoClean&&G.warningT>0){
     const pulse=.42+.22*Math.abs(Math.sin(G.time*7));
     R(g,0,0,PW,PH,'rgba(6,4,14,'+pulse+')');           /* tela escurece */
     R(g,0,0,PW,26*ES,'rgba(160,10,20,.75)');R(g,0,PH-26*ES,PW,26*ES,'rgba(160,10,20,.75)');
@@ -2485,9 +2525,20 @@ function drawGame(g){
   }
   if(G.paused){
     R(g,0,0,PW,PH,'rgba(5,7,15,.72)');
-    txt(g,'PAUSADO',PW/2,PH/2-30*ES,34*ES,'#ffd23e','center',true);
-    txt(g,'❚❚ / P continua · F tela cheia',PW/2,PH/2+16*ES,15*ES,'#fff');
+    const bw2=Math.min(PW-56,300),bh2=LAND?46:54,gap2=LAND?10:12;
+    const panelW=bw2+44,panelH=(LAND?64:78)+(bh2+gap2)*3+34;
+    const px=PW/2-panelW/2,py=PH/2-panelH/2;
+    R(g,px,py,panelW,panelH,'rgba(8,10,18,.92)');
+    g.strokeStyle='#ffd23e';g.lineWidth=2;g.strokeRect(px,py,panelW,panelH);
+    txt(g,'⏸ PAUSADO',PW/2,py+(LAND?32:40),LAND?28:34,'#ffd23e','center',true);
+    let by=py+(LAND?56:70);
+    button(g,PW/2-bw2/2,by,bw2,bh2,'▶ CONTINUAR','#c2222e',()=>togglePause());by+=bh2+gap2;
+    button(g,PW/2-bw2/2,by,bw2,bh2,'📸 MODO FOTO','#1577b6',()=>takePhoto());by+=bh2+gap2;
+    button(g,PW/2-bw2/2,by,bw2,bh2,'🏠 MENU','#454e59',()=>goMenuFromPause());by+=bh2+gap2;
+    const notice=performance.now()<pauseNoticeUntil?pauseNotice:'';
+    txt(g,notice||'❚❚ / P continua · O foto · F tela cheia',PW/2,by+8,notice?14:12,notice?'#3ddc68':'#9aa4b2','center',true);
   }
+  if(photoFlash>0){g.fillStyle='rgba(255,255,255,'+Math.min(.85,photoFlash*2.4)+')';g.fillRect(0,0,PW,PH)}
 }
 function button(g,x,y,w,h,label,color,action){
   g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,12);g.fill();
@@ -2605,6 +2656,7 @@ function drawHowto(g){
     ['',fireBtnOn?'Segure TIRO para atirar':'Tiro automático · botão BOMBA'],
     ['⌨️ PC','Setas/WASD movem · F tela cheia'],
     ['',fireBtnOn?'Espaço atira · B/X · P pausa':'Tiro automático · B/X · P pausa'],
+    ['⏸ Pausa','Continuar · 📸 foto (O) · menu'],
     ['🎮 Controle','Analógico move · Start'],
     ['',fireBtnOn?'A atira · B bomba':'Tiro automático · B bomba'],
     ['P','1 cápsula sobe o tiro:'],
@@ -2969,7 +3021,8 @@ function drawOver(g){
 }
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;
+  ctx.clearRect(0,0,VW,VH);
   R(ctx,0,0,VW,VH,'#05070f');
   clickZones=[];
   ctx.save();
@@ -3070,6 +3123,7 @@ addEventListener('keydown',e=>{
   if(k==='b'||k==='x')useBomb();
   if(k==='e')useSpecial();
   if(k==='p'||k==='escape')togglePause();
+  if(k==='o'&&!e.repeat)takePhoto();
   /* F alterna a tela cheia em qualquer tela; sem Ctrl/Meta/Alt para não
      roubar o Ctrl+F do navegador, e sem repetir ao segurar a tecla */
   if(k==='f'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggleFullscreen();
@@ -3169,7 +3223,7 @@ if(q.get('demo')==='howto'){
   }
   if(q.get('freeze')){G.paused=false;}
 }
-window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,toggleFullscreen,isFullscreen,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
+window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,toggleFullscreen,isFullscreen,togglePause,takePhoto,goMenuFromPause,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
 </script>
 </body>
 </html>

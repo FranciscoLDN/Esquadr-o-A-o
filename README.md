@@ -317,3 +317,20 @@ Versão atual do cache: `esquadrao-aco-v28-tela-cheia` (em `sw.js`).
 - Profundidade do cenário, final 3D com gancho, 5 naves e cápsulas
   (incl. a ♥ de vida da v27) intactos.
   Service worker `esquadrao-aco-v28-tela-cheia`.
+
+## Versão 29 — pausa com foto e menu (igual à Luma)
+
+- A pausa agora tem painel com **▶ CONTINUAR**, **📸 MODO FOTO** e
+  **🏠 MENU**, igual às opções da pausa da Luma.
+- **Modo foto**: salva a imagem da partida em PNG (`esquadrao-aco-foto.png`)
+  ou abre o compartilhar do aparelho quando ele suporta compartilhar
+  arquivo. A foto sai limpa, sem painel de pausa, HUD nem botões de
+  toque, com flash e aviso “📸 Foto salva!” na pausa. Tirar a foto não
+  despausa nem altera a partida. Tecla **O** também tira foto (igual à
+  Luma), durante o jogo ou na pausa.
+- **Menu**: volta à tela inicial preservando o progresso já salvo —
+  fase liberada (botão CONTINUAR · FASE N) e recorde, que é atualizado
+  se os pontos da partida forem maiores.
+- COMO JOGAR ganhou a linha da pausa. Profundidade do cenário, final
+  3D com gancho, 5 naves, cápsulas (incl. a ♥) e tela cheia intactos.
+  Service worker `esquadrao-aco-v29-pausa-foto-menu`.

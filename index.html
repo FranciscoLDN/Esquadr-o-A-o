@@ -1177,9 +1177,9 @@ const store={get(k,d){try{const v=localStorage.getItem('esquadrao-aco-'+k);retur
 let fireBtnOn=store.get('fireBtn',false)===true; /* OPÇÕES: botão de atirar (padrão desligado = tiro automático) */
 let fireHeld=false,padFire=false;
 const DIFFS={
-  easy:{label:'FÁCIL',hp:.68,bsp:.82,fire:.68,sp:.88,score:.8,lives:4},
+  easy:{label:'FÁCIL',hp:.62,bsp:.82,fire:.68,sp:.88,score:.8,lives:4},
   medium:{label:'MÉDIO',hp:1,bsp:1,fire:1,sp:1,score:1,lives:3},
-  hard:{label:'DIFÍCIL',hp:1.45,bsp:1.18,fire:1.38,sp:1.12,score:1.6,lives:2},
+  hard:{label:'DIFÍCIL',hp:1.5,bsp:1.18,fire:1.38,sp:1.12,score:1.6,lives:2},
 };
 function diff(){return DIFFS[G.diff]||DIFFS.medium}
 const G={
@@ -1410,12 +1410,16 @@ function dropPower(x,y,forced){
 
 /* ---------- chefão ---------- */
 function spawnBoss(){
-  const st=G.stage,mul=(1+st*.34)*diff().hp;
+  const st=G.stage;
+  /* v22: chefão bem mais resistente (antes caía em ~19s de tiro concentrado,
+     antes de qualquer canhão quebrar). Vida sobe mais rápido que a dos canhões
+     por fase, para a luta durar sem cada canhão virar esponja no fim do jogo. */
+  const mul=(1+st*.20)*diff().hp,tmul=(1+st*.12)*diff().hp;
   const turretPos=BOSS_TURRETS[st];
-  G.boss={x:PW/2,y:-BOSS_H*.72,ty:Math.min(190,PH*.28),t:0,hp:Math.round(520*mul),maxhp:Math.round(520*mul),
+  G.boss={x:PW/2,y:-BOSS_H*.72,ty:Math.min(190,PH*.28),t:0,hp:Math.round(1050*mul),maxhp:Math.round(1050*mul),
     coreHp:Math.round(300*mul),coreMax:Math.round(300*mul),phase:'enter',atkT:2.2,radialT:3.4,
     spawnT:6,flash:0,smokeT:0,dead:false,deadT:0,chainIdx:0,chainT:0,phase2:false,phase2T:0,moveT:0,
-    turrets:turretPos.map(p=>({bdx:p.x,bdy:p.y,dx:p.x*BOSS_W/340,dy:p.y*BOSS_H/320,hp:Math.round(55*mul),maxhp:Math.round(55*mul),ang:Math.PI/2,fireT:1+Math.random()*2,dead:false,flash:0}))};
+    turrets:turretPos.map(p=>({bdx:p.x,bdy:p.y,dx:p.x*BOSS_W/340,dy:p.y*BOSS_H/320,hp:Math.round(70*tmul),maxhp:Math.round(70*tmul),ang:Math.PI/2,fireT:1+Math.random()*2,dead:false,flash:0}))};
   /* o nome já foi anunciado no ALERTA; aqui só a descida */
 }
 function bossShootRadial(b,n,sp,off){
@@ -1540,22 +1544,50 @@ function hurtTurret(tr,amount){
     else showMsg('💥 TODAS AS ARMAS DESTRUÍDAS — NÚCLEO EXPOSTO!',2.2);
     checkBossPhase();checkBossDeath();}
 }
-function damageBoss(amount,x,y){
+function segDist2(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+  let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0;t=clamp(t,0,1);
+  return dist2(px,py,x1+dx*t,y1+dy*t);
+}
+function damageBoss(amount,x,y,aoe){
   const b=G.boss;if(!b||b.dead||b.phase==='enter')return;
-  /* bomba/especial acertam a nave inteira: também quebram as armas */
-  if(amount>=40)for(const tr of[...b.turrets])hurtTurret(tr,Math.round(amount*.55));
-  if(b.dead)return;
+  if(aoe){/* bomba/especial acertam a nave inteira: quebram as armas e tiram
+             um pedaço do casco, sem multiplicador de núcleo nem dano dobrado */
+    for(const tr of[...b.turrets])hurtTurret(tr,Math.round(amount*.35));
+    if(b.dead)return;
+    b.hp-=amount;b.flash=.08;checkBossPhase();checkBossDeath();return;}
   /* arma de tiro atingida? (a mais perto do impacto, alvo generoso) */
-  let near=null,nearD=(36*ES)*(36*ES);
+  let near=null,nearD=(40*ES)*(40*ES);
   for(const tr of b.turrets){if(tr.dead)continue;
     const d=dist2(x,y,b.x+tr.dx,b.y+tr.dy);
     if(d<nearD){nearD=d;near=tr}}
   if(near){sparks(x,y,3,'#ffd23e');sfx.bossHit(false);hurtTurret(near,amount);return}
-  /* núcleo = ponto fraco (dano dobrado; triplicado com todas as armas destruídas) */
+  /* núcleo = ponto fraco; sem as armas ele fica exposto e o dano triplica
+     (a recompensa por desmontar o chefão canhão por canhão) */
   const exposed=b.turrets.every(t=>t.dead);
-  if(dist2(x,y,b.x,b.y+8*ES)<(30*ES)*(30*ES)){b.hp-=amount*(exposed?3:2);b.flash=.06;sparks(x,y,5,'#ff7a1a');sfx.bossHit(true);}
+  if(dist2(x,y,b.x,b.y+8*ES)<(32*ES)*(32*ES)){b.hp-=amount*(exposed?3:1.5);b.flash=.06;sparks(x,y,5,'#ff7a1a');sfx.bossHit(true);}
   else{b.hp-=amount;b.flash=.04;sparks(x,y,2,'#cfd5dd');sfx.bossHit(false);}
   checkBossPhase();checkBossDeath();
+}
+/* Tiro do jogador contra o chefão, com o caminho percorrido no frame.
+   BUG corrigido na v22: antes o tiro era consumido ao entrar no retângulo
+   do casco, dezenas de unidades ANTES de alcançar o canhão mirado — por
+   isso nenhum canhão quebrava atirando nele e o chefão morria pelo casco.
+   Agora o canhão tem prioridade: tiro na coluna de um canhão vivo passa
+   pelo casco até acertá-lo; o casco só consome o tiro fora dessas colunas. */
+function bossShotHit(amount,x0,y0,x1,y1){
+  const b=G.boss;if(!b||b.dead||b.phase==='enter')return false;
+  let near=null,nearD=(36*ES)*(36*ES);
+  for(const tr of b.turrets){if(tr.dead)continue;
+    const d=segDist2(b.x+tr.dx,b.y+tr.dy,x0,y0,x1,y1);
+    if(d<nearD){nearD=d;near=tr}}
+  if(near){sparks(x1,y1,3,'#ffd23e');sfx.bossHit(false);hurtTurret(near,amount);return true}
+  if(segDist2(b.x,b.y+8*ES,x0,y0,x1,y1)<(32*ES)*(32*ES)){damageBoss(amount,b.x,b.y+8*ES);return true}
+  const ex=(x1-b.x)/(BOSS_W*.47),ey=(y1-b.y)/(BOSS_H*.47);
+  if(ex*ex+ey*ey>1)return false;                 /* ainda fora do casco */
+  for(const tr of b.turrets){if(tr.dead)continue;
+    if(Math.abs(x1-(b.x+tr.dx))<36*ES&&y1>b.y+tr.dy)return false;} /* a caminho do canhão */
+  damageBoss(amount,x1,y1);return true;
 }
 function checkBossDeath(){const b=G.boss;
   if(b&&!b.dead&&b.hp<=0){b.dead=true;b.deadT=0;b.chainIdx=0;b.chainT=.15;G.ebullets.length=0;sfx.bossBoom();G.shake=10;musicStop();}}
@@ -1637,7 +1669,7 @@ function useBomb(){
   if(G.state!=='playing'||G.bombs<=0||!G.player.alive)return;
   G.bombs--;G.flash=.65;G.shake=13;sfx.bomb();G.ebullets.length=0;
   for(const e of[...G.enemies])hurtEnemy(e,14,e.x,e.y);
-  if(G.boss)damageBoss(60,G.boss.x,G.boss.y+8*ES);
+  if(G.boss)damageBoss(60,G.boss.x,G.boss.y+8*ES,true);
   explode(PW/2,PH/2-60,true);
 }
 function useSpecial(){
@@ -1646,7 +1678,7 @@ function useSpecial(){
   G.special--;G.flash=.8;G.shake=15;sfx.bomb();G.ebullets.length=0;
   for(let i=0;i<26;i++)sparks(Math.random()*PW,Math.random()*PH*.8,7,'#37c8ff');
   for(const e of[...G.enemies])hurtEnemy(e,22,e.x,e.y);
-  if(G.boss)damageBoss(130,G.boss.x,G.boss.y+8*ES);
+  if(G.boss)damageBoss(130,G.boss.x,G.boss.y+8*ES,true);
   showMsg('⚡ ESPECIAL: TEMPESTADE DE AÇO! (restam '+G.special+')',1.8);
 }
 function hurtPlayer(){
@@ -1857,14 +1889,11 @@ function update(dt){
   }
   G.enemies=G.enemies.filter(e=>!e.dead&&(e.form==='circle'?e.cy<PH+90:e.y<PH+60));
   /* tiros do jogador */
-  for(const b of G.bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;
+  for(const b of G.bullets){const px=b.x,py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(b.y<-16||b.x<-16||b.x>PW+16){b.dead=true;continue}
     for(const e of G.enemies){if(dist2(b.x,b.y,e.x,e.y)<(e.r+b.r)*(e.r+b.r)){
       G.hits++;hurtEnemy(e,b.dmg,b.x,b.y);b.dead=true;break}}
-    if(!b.dead&&G.boss&&!G.boss.dead&&G.boss.phase!=='enter'){
-      const bo=G.boss;
-      if(b.x>bo.x-BOSS_W/2&&b.x<bo.x+BOSS_W/2&&b.y>bo.y-BOSS_H/2&&b.y<bo.y+BOSS_H/2){
-        G.hits++;damageBoss(b.dmg,b.x,b.y);b.dead=true;}}
+    if(!b.dead&&bossShotHit(b.dmg,px,py,b.x,b.y)){G.hits++;b.dead=true;}
   }
   G.bullets=G.bullets.filter(b=>!b.dead);
   G.enemies=G.enemies.filter(e=>!e.dead);
@@ -1872,8 +1901,12 @@ function update(dt){
   for(const m of G.missilesArr){m.t+=dt;
     let tx=null,ty=null,best=1e12;
     for(const e of G.enemies){const d=dist2(m.x,m.y,e.x,e.y);if(d<best){best=d;tx=e.x;ty=e.y}}
-    if(G.boss&&!G.boss.dead){const d=dist2(m.x,m.y,G.boss.x,G.boss.y+8*ES);
-      if(d<best){tx=G.boss.x;ty=G.boss.y+8*ES}}
+    if(G.boss&&!G.boss.dead){const bo=G.boss;
+      for(const tr of bo.turrets){if(tr.dead)continue;
+        const d=dist2(m.x,m.y,bo.x+tr.dx,bo.y+tr.dy);
+        if(d<best){best=d;tx=bo.x+tr.dx;ty=bo.y+tr.dy}}
+      const d=dist2(m.x,m.y,bo.x,bo.y+8*ES);
+      if(d<best){tx=bo.x;ty=bo.y+8*ES}}
     if(tx!=null){const a=Math.atan2(ty-m.y,tx-m.x),cur=Math.atan2(m.vy,m.vx);
       let diff=a-cur;while(diff>Math.PI)diff-=TAU;while(diff<-Math.PI)diff+=TAU;
       const na=cur+clamp(diff,-4.6*dt,4.6*dt),sp=330*ES;
@@ -1882,9 +1915,13 @@ function update(dt){
     G.parts.push({x:m.x,y:m.y+6,vx:0,vy:40,t:0,life:.32,size:5,kind:'smoke'});
     for(const e of G.enemies){if(dist2(m.x,m.y,e.x,e.y)<(e.r+7*ES)*(e.r+7*ES)){
       explode(m.x,m.y,false);hurtEnemy(e,5,m.x,m.y);m.dead=true;break}}
-    if(!m.dead&&G.boss&&!G.boss.dead&&dist2(m.x,m.y,G.boss.x,G.boss.y+8*ES)<(BOSS_W*.44)*(BOSS_W*.44)&&
-       Math.abs(m.x-G.boss.x)<BOSS_W/2&&Math.abs(m.y-G.boss.y)<BOSS_H/2){
-      explode(m.x,m.y,false);damageBoss(5,m.x,m.y);m.dead=true;}
+    if(!m.dead&&G.boss&&!G.boss.dead&&G.boss.phase!=='enter'){
+      const bo=G.boss;let hit=false;
+      for(const tr of bo.turrets){if(!tr.dead&&dist2(m.x,m.y,bo.x+tr.dx,bo.y+tr.dy)<(30*ES)*(30*ES)){hit=true;break}}
+      if(!hit&&dist2(m.x,m.y,bo.x,bo.y+8*ES)<(34*ES)*(34*ES))hit=true;
+      if(!hit){const ex=(m.x-bo.x)/(BOSS_W*.47),ey=(m.y-bo.y)/(BOSS_H*.47);
+        if(ex*ex+ey*ey<=1)hit=true;}
+      if(hit){explode(m.x,m.y,false);damageBoss(5,m.x,m.y);m.dead=true;}}
     if(m.t>3.4||m.y<-20)m.dead=true;
   }
   G.missilesArr=G.missilesArr.filter(m=>!m.dead);

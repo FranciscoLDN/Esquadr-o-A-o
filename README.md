@@ -68,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 21 estoque inicial capsula P armas do chefao`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 22 chefao resistente canhoes destrutiveis`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v21-estoque-capsula-armas` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v22-chefao-resistente-canhoes` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -204,3 +204,21 @@ Versão atual do cache: `esquadrao-aco-v21-estoque-capsula-armas` (em `sw.js`).
 - Começa a partida (e o continuar) com **3 bombas e 2 especiais**; gastou, só repõe pegando cápsula durante a fase (teto 3/3). Próxima fase não presenteia bomba.
 - Cápsula de tiro (P) corrigida: cargueiro já na 2ª onda e o primeiro solta P (antes o ciclo começava em B); queda aleatória de 6% com P como cápsula mais comum e garantia de no máximo 12 naves destruídas sem cápsula (a 12ª solta P).
 - Cada arma/torre do chefão é destrutível individualmente, com barrinha de vida própria, fumaça e destroço queimado; arma destruída para de atirar, explode e derruba ~5,5% da vida da nave (6 armas ≈ 1/3). Sem armas, o núcleo fica exposto e toma dano triplicado. Bomba/especial também quebram as armas.
+
+## Versão 22 — chefão resistente e canhões que quebram atirando neles
+
+- **Bug corrigido**: o tiro do jogador era consumido ao entrar no retângulo
+  do casco do chefão, dezenas de unidades antes de alcançar o canhão mirado —
+  por isso nenhum canhão quebrava e o chefão morria pelo casco em ~19s.
+  Agora o canhão tem prioridade: tiro na coluna de um canhão vivo passa pelo
+  casco até acertá-lo (colisão pelo caminho percorrido no frame), mísseis
+  miram no canhão vivo mais perto e o casco só consome tiro fora dessas colunas.
+- **Resistência recalibrada**: vida do chefão 520 → 1050 na fase 1 (Médio),
+  canhão 55 → 70; escala por fase mais suave nos canhões que no casco, Fácil
+  um pouco mais leve e Difícil um pouco mais pesado. Núcleo toma x1,5 com as
+  armas de pé e **x3 exposto**, como recompensa por desmontar o chefão.
+  Bomba/especial quebram as armas sem dano dobrado no núcleo.
+- Simulação com bot mirando (retrato, sem bomba/especial): canhão de baixo
+  quebra em ~5s de tiro concentrado (nível 4); luta completa fase 1 Médio
+  ~44s (antes ~19s, com zero canhões destruídos), Fácil ~28s, Difícil ~67s,
+  fase 10 Médio com tiro 5 + mísseis ~93s.

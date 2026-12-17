@@ -2486,7 +2486,7 @@ function drawGame(g){
   if(G.paused){
     R(g,0,0,PW,PH,'rgba(5,7,15,.72)');
     txt(g,'PAUSADO',PW/2,PH/2-30*ES,34*ES,'#ffd23e','center',true);
-    txt(g,'Toque em ❚❚ ou aperte P',PW/2,PH/2+16*ES,15*ES,'#fff');
+    txt(g,'❚❚ / P continua · F tela cheia',PW/2,PH/2+16*ES,15*ES,'#fff');
   }
 }
 function button(g,x,y,w,h,label,color,action){
@@ -2566,29 +2566,33 @@ function drawTitle(g){
 function drawOptions(g){
   R(g,0,0,PW,PH,'#0b1020');
   const panelW=Math.min(PW-36,620),panelX=(PW-panelW)/2;
-  const titleY=LAND?44:78;
+  const titleY=LAND?36:78;
   txt(g,'⚙ OPÇÕES',PW/2,titleY,LAND?36:38,'#ffd23e','center',true);
-  const rowH=LAND?42:54,gap=12;
-  let y=titleY+(LAND?34:58);
-  txt(g,'DIFICULDADE',PW/2,y,16*ES,'#37c8ff','center',true);y+=16;
+  const rowH=LAND?42:54,gap=12,secGap=LAND?14:42,labelGap=LAND?14:16;
+  let y=titleY+(LAND?30:58);
+  txt(g,'DIFICULDADE',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   const dw=(panelW-gap*2)/3;
   [['easy','FÁCIL','#0e9c6e'],['medium','MÉDIO','#b8860b'],['hard','DIFÍCIL','#c2222e']].forEach((d,i)=>{
     button(g,panelX+i*(dw+gap),y,dw,rowH,(G.diff===d[0]?'★ ':'')+d[1],G.diff===d[0]?d[2]:'#333a45',
       ()=>{G.diff=d[0];store.set('diff',d[0]);audioInit();});});
-  y+=rowH+(LAND?20:42);
-  txt(g,'TELA',PW/2,y,16*ES,'#37c8ff','center',true);y+=16;
+  y+=rowH+secGap;
+  txt(g,'TELA',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   const ow=(panelW-gap)/2;
   button(g,panelX,y,ow,rowH,(LAND?'':'★ ')+'↕ VERTICAL',LAND?'#333a45':'#1577b6',()=>setOrientation('portrait'));
   button(g,panelX+ow+gap,y,ow,rowH,(LAND?'★ ':'')+'↔ HORIZONTAL',LAND?'#1577b6':'#333a45',()=>setOrientation('landscape'));
-  y+=rowH+(LAND?20:42);
-  txt(g,'SOM',PW/2,y,16*ES,'#37c8ff','center',true);y+=16;
+  y+=rowH+(LAND?8:12);
+  /* tela cheia de verdade (PC): o rótulo acompanha o estado atual */
+  button(g,panelX,y,panelW,rowH,isFullscreen()?'⛶ SAIR DA TELA CHEIA':'⛶ TELA CHEIA',
+    isFullscreen()?'#b8860b':'#0e7c86',()=>toggleFullscreen());
+  y+=rowH+secGap;
+  txt(g,'SOM',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   button(g,panelX,y,panelW,rowH,soundOn?'🔊 SOM LIGADO':'🔇 SOM DESLIGADO',soundOn?'#0e7c3e':'#454e59',
     ()=>{soundOn=!soundOn;store.set('sound',soundOn);if(soundOn){audioInit();syncMusic()}else musicStop()});
-  y+=rowH+(LAND?20:42);
-  txt(g,'TIRO',PW/2,y,16*ES,'#37c8ff','center',true);y+=16;
+  y+=rowH+secGap;
+  txt(g,'TIRO',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   button(g,panelX,y,panelW,rowH,fireBtnOn?'🎯 BOTÃO DE ATIRAR: LIGADO':'🎯 BOTÃO DE ATIRAR: DESLIGADO',fireBtnOn?'#b8860b':'#454e59',
     ()=>{fireBtnOn=!fireBtnOn;fireHeld=false;store.set('fireBtn',fireBtnOn);audioInit();});
-  y+=rowH+(LAND?18:34);
+  y+=rowH+(LAND?14:34);
   if(G.titleMsg)txt(g,G.titleMsg,PW/2,y,13*ES,'#ffd23e','center',true);
   else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',PW/2,y,13*ES,'#ffd23e','center',true);
   button(g,PW/2-110,PH-(LAND?70:96),220,LAND?48:56,'◀ VOLTAR','#c2222e',()=>{G.state='title';syncMusic()});
@@ -2599,7 +2603,7 @@ function drawHowto(g){
   const lines=[
     ['📱 Celular','Arraste o dedo para mover'],
     ['',fireBtnOn?'Segure TIRO para atirar':'Tiro automático · botão BOMBA'],
-    ['⌨️ PC','Setas/WASD movem'],
+    ['⌨️ PC','Setas/WASD movem · F tela cheia'],
     ['',fireBtnOn?'Espaço atira · B/X · P pausa':'Tiro automático · B/X · P pausa'],
     ['🎮 Controle','Analógico move · Start'],
     ['',fireBtnOn?'A atira · B bomba':'Tiro automático · B bomba'],
@@ -3024,11 +3028,38 @@ bindHold('btnFire',()=>{fireHeld=true},()=>{fireHeld=false});
 bindHold('btnBomb',()=>useBomb());
 bindHold('btnSpecial',()=>useSpecial());
 bindHold('btnPause',()=>togglePause());
+/* tela cheia (PC e celular): botão em OPÇÕES > TELA ou tecla F.
+   Não trava orientação nem mexe nos botões/HUD; sair é pelo mesmo
+   botão, pela tecla F ou pelo Esc do navegador. */
+function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+async function toggleFullscreen(){
+  audioInit();G.titleMsg='';
+  try{
+    if(isFullscreen()){
+      if(document.exitFullscreen)await document.exitFullscreen();
+      else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+      else throw 0;
+    }else{
+      const el=document.documentElement;
+      if(el.requestFullscreen)await el.requestFullscreen();
+      else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+      else throw 0;
+    }
+  }catch(e){G.titleMsg='Tela cheia não disponível neste navegador';}
+}
+/* ao entrar/sair, recalcula o layout (o resize do navegador nem sempre
+   chega depois da transição) */
+for(const ev of['fullscreenchange','webkitfullscreenchange'])
+  document.addEventListener(ev,()=>{resize();setTimeout(resize,60);});
 /* orientação escolhida só na tela inicial */
 async function setOrientation(mode){
   audioInit();G.titleMsg='';
   try{
-    if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+    if(!isFullscreen()){
+      const el=document.documentElement;
+      if(el.requestFullscreen)await el.requestFullscreen();
+      else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+    }
     if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock(mode);
     else throw 0;
   }catch(e){G.titleMsg=mode==='landscape'?'Vire o celular na horizontal':'Vire o celular na vertical';}
@@ -3039,6 +3070,9 @@ addEventListener('keydown',e=>{
   if(k==='b'||k==='x')useBomb();
   if(k==='e')useSpecial();
   if(k==='p'||k==='escape')togglePause();
+  /* F alterna a tela cheia em qualquer tela; sem Ctrl/Meta/Alt para não
+     roubar o Ctrl+F do navegador, e sem repetir ao segurar a tecla */
+  if(k==='f'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggleFullscreen();
   if(G.state==='intro'&&['enter',' ','escape'].includes(k)){finishIntro();return}
   if(G.state==='ending'){
     if(['enter',' ','arrowright'].includes(k))nextEnding();
@@ -3135,7 +3169,7 @@ if(q.get('demo')==='howto'){
   }
   if(q.get('freeze')){G.paused=false;}
 }
-window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
+window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,toggleFullscreen,isFullscreen,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
 </script>
 </body>
 </html>

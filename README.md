@@ -40,7 +40,8 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
   laser), M mísseis teleguiados, S escudo, B bomba, ⚡ especial, ♥ vida extra — todos caem das naves destruídas, no mesmo sistema de queda. A ♥ é rara nas naves comuns (8% das quedas aleatórias, cerca de 0,48% por nave) e o teto é de 6 vidas no total, mostrado no HUD como ♥ N/6.
 - **Bomba** que limpa os tiros inimigos e danifica tudo na tela: só pegando a cápsula B durante a fase, estoque de no máximo 3.
 - **Especial ⚡ Tempestade de Aço**: estoque de até 3 cargas, cada uma da cápsula ⚡ que cai das naves destruídas (mesmo ritmo das cápsulas de tiro); botão ESPECIAL (celular), E (PC) ou Y (controle) limpa os tiros e danifica tudo. HUD mostra 💣xN e ⚡xN/3.
-- **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas iniciais e pontos), orientação Vertical/Horizontal e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
+- **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas iniciais e pontos), orientação Vertical/Horizontal, botão **⛶ TELA CHEIA** (vira **SAIR DA
+  TELA CHEIA** quando já está em tela cheia) e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
 - Vidas, continue pela fase liberada, recorde e progresso salvos no aparelho.
 - **Tela cheia responsiva**: no retrato, sem faixas pretas nem painéis laterais;
   na paisagem, painéis finos nas bordas e o restante todo de área de jogo.
@@ -59,7 +60,9 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
   ou sem dedo na tela — não há botão de atirar.
 - **Celular**: arraste o dedo para mover; botão BOMBA grande no canto;
   ❚❚ pausa. A escolha Vertical/Horizontal fica só dentro de OPÇÕES na tela inicial; não há DEITAR durante o jogo.
-- **PC**: setas ou WASD movem, B/X bomba, E especial, P pausa.
+- **PC**: setas ou WASD movem, B/X bomba, E especial, P pausa,
+  **F entra/sai da tela cheia** (também pelo botão em OPÇÕES > TELA;
+  Esc do navegador também sai).
 - **Controle Bluetooth/USB**: analógico ou setas movem, B bomba, Y especial, Start pausa.
 
 ## Publicar (Francisco)
@@ -73,7 +76,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v27-capsula-vida` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v28-tela-cheia` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -299,3 +302,18 @@ Versão atual do cache: `esquadrao-aco-v27-capsula-vida` (em `sw.js`).
 - Estoque de bombas/especiais, cápsulas P/B/⚡, chefões, profundidade do
   cenário e final 3D intactos.
   Service worker `esquadrao-aco-v27-capsula-vida`.
+
+## Versão 28 — tela cheia no PC
+
+- Botão **⛶ TELA CHEIA** em OPÇÕES > TELA (abaixo de Vertical/Horizontal);
+  em tela cheia o rótulo vira **⛶ SAIR DA TELA CHEIA**. Não trava a
+  orientação — é só a tela cheia do navegador.
+- Tecla **F** entra/sai da tela cheia em qualquer tela (menu, opções ou
+  durante a partida), sem conflito com os controles existentes
+  (WASD/setas, B/X, E, P); Ctrl+F continua sendo do navegador e segurar
+  o F não alterna repetido. Esc também sai, como em qualquer site.
+- Ao entrar/sair o layout é recalculado; botões do celular, HUD e demais
+  opções intactos. No COMO JOGAR (PC) e na tela de pausa consta o F.
+- Profundidade do cenário, final 3D com gancho, 5 naves e cápsulas
+  (incl. a ♥ de vida da v27) intactos.
+  Service worker `esquadrao-aco-v28-tela-cheia`.

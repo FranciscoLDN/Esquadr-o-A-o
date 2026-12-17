@@ -72,3 +72,32 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
 Versão atual do cache: `esquadrao-aco-v11-opcoes` (em `sw.js`).
+
+## Versão 12 — rock pesado, chefões com formato próprio
+
+- **Trilha refeita**: tela inicial/abertura com tema épico de marcha (power
+  chords + melodia de guitarra, progressão Am–F–C–G); fases com rock pesado
+  sintetizado — riff de guitarra distorcida com palm-mute, baixo, bateria
+  pesada (bumbo, caixa, chimbal, viradas) e **solo de guitarra** com bend e
+  vibrato nos compassos 3–4 de cada ciclo, variando por fase (tom, andamento
+  e frase de solo).
+- **Muito mais inimigos na tela**: ondas maiores (linha de 7, fileira de 6,
+  V com 9, círculo com 10, mergulhadores dos dois lados), escolta extra e
+  reposição rápida quando a tela esvazia, com teto de segurança para não
+  travar o celular. Reforços do chefão agora são 4 naves.
+- **Power-up de tiro mais difícil**: cápsula P rara e **2 cápsulas** para
+  subir um nível de tiro; tomar dano derruba 2 níveis, zera a carga e perde
+  mísseis/laser (escudo continua absorvendo sem perda).
+- **10 chefões com formato próprio**, desenhados do zero por fase: fortaleza
+  de cascos gêmeos, disco solar com painéis, porta-naves de convés, couraçado
+  esteira, nave-cristal em losango, forja com chaminés, nave orgânica com
+  tentáculos, torre de bobinas Tesla, nave-broca e nave-mãe em anel orbital —
+  cada um com ataque próprio (leque, chuva solar, lançamento de caças,
+  morteiros, estilhaços, bolas de lava, espiral, raios, avanço de broca e
+  espiral tripla).
+- **Caça do jogador redesenhado** e maior: fuselagem afilada, asas em flecha,
+  canards, cockpit, entradas de ar, mísseis sob as asas, lemes e turbinas.
+- **Visual arcade limpo**: sem gradiente de iluminação, sem halo/brilho
+  suave, sem sombra fotográfica — detalhe vem do desenho em cores chapadas
+  com contorno. A cena de vitória não tem mais a sombra escura sobre o
+  destroço do chefão.

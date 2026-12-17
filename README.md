@@ -37,7 +37,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
   lados; **tela de fase completa** com pontos, pontos da fase, precisão dos
   tiros e recorde.
 - **Power-ups**: P sobe o tiro (duplo → triplo → quádruplo → quíntuplo →
-  laser), M mísseis teleguiados, S escudo, B bomba, ⚡ especial, ♥ vida extra — todos caem das naves destruídas, no mesmo ritmo.
+  laser), M mísseis teleguiados, S escudo, B bomba, ⚡ especial, ♥ vida extra — todos caem das naves destruídas, no mesmo sistema de queda. A ♥ é rara nas naves comuns (8% das quedas aleatórias, cerca de 0,48% por nave) e o teto é de 6 vidas no total, mostrado no HUD como ♥ N/6.
 - **Bomba** que limpa os tiros inimigos e danifica tudo na tela: só pegando a cápsula B durante a fase, estoque de no máximo 3.
 - **Especial ⚡ Tempestade de Aço**: estoque de até 3 cargas, cada uma da cápsula ⚡ que cai das naves destruídas (mesmo ritmo das cápsulas de tiro); botão ESPECIAL (celular), E (PC) ou Y (controle) limpa os tiros e danifica tudo. HUD mostra 💣xN e ⚡xN/3.
 - **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas iniciais e pontos), orientação Vertical/Horizontal e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
@@ -73,7 +73,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v26-profundidade-cenario` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v27-capsula-vida` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -285,3 +285,17 @@ Versão atual do cache: `esquadrao-aco-v26-profundidade-cenario` (em `sw.js`).
   tiros e inimigos, que continuam bem visíveis.
 - Gameplay, cápsulas, chefões, 5 naves e final 3D intactos.
   Service worker `esquadrao-aco-v26-profundidade-cenario`.
+
+## Versão 27 — cápsula de vida ao destruir inimigos
+
+- Destruir naves comuns também pode liberar a cápsula **♥ de vida extra**,
+  no mesmo sistema de queda das cápsulas P/B/⚡: ela entra na distribuição
+  das quedas aleatórias de 6% com fatia rara de 8% (cerca de 0,48% por
+  nave comum destruída), sem aumentar a frequência geral de cápsulas.
+- O cargueiro continua podendo soltar ♥ no ciclo dele; no teto, a queda
+  vira escudo para não desperdiçar cápsula.
+- Teto de **6 vidas no total** (nave atual + 5 de reserva). HUD mostra os
+  ícones das naves e **♥ N/6**; coletar no teto avisa “VIDAS CHEIAS (6/6)”.
+- Estoque de bombas/especiais, cápsulas P/B/⚡, chefões, profundidade do
+  cenário e final 3D intactos.
+  Service worker `esquadrao-aco-v27-capsula-vida`.

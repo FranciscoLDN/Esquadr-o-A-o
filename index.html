@@ -1366,6 +1366,7 @@ const DIFFS={
   hard:{label:'DIFÍCIL',hp:1.5,bsp:1.18,fire:1.38,sp:1.12,score:1.6,lives:2},
 };
 function diff(){return DIFFS[G.diff]||DIFFS.medium}
+const MAX_LIVES=5; /* vidas de reserva; com a nave atual, teto de 6 no total */
 const SHIPS=[
  {name:'AÇO-1',trait:'Equilibrada · velocidade e tiro no ponto',speed:1,fireRate:1,startShield:0,startSpecial:2,specialDmg:1,scale:1,hit:8},
  {name:'FALCÃO VELOZ',trait:'Rápida · +18% de velocidade, especial um pouco menor',speed:1.18,fireRate:1.05,startShield:0,startSpecial:2,specialDmg:.9,scale:.92,hit:7},
@@ -1388,6 +1389,7 @@ const G={
   introT:0,introNext:null,introPadPrev:false,victoryT:0,wreck:null,endingSlide:0,endingT:0,endingPadPrev:false,completed:store.get('completed',false)===true,
 };
 G_READY=true;
+function totalLives(){return Math.max(0,G.lives+1)} /* reserva + nave atual */
 const keys={};let touchMove=null;
 function resetRun(stage){
   const d=diff();G.stage=stage;G.score=0;G.combo=0;G.comboT=0;G.bonus=null;G.lives=d.lives;G.bombs=3;G.weapon=1;G.powerCharge=0;G.missiles=false;G.laser=false;G.shield=ship().startShield;G.special=ship().startSpecial; /* começa com 3 bombas e 2 especiais; gastou, só repõe pegando cápsula durante a fase, máx. 3 de cada */
@@ -1595,9 +1597,10 @@ function enemyShoot(e,spread){
   sfx.enemyShoot();
 }
 function dropPower(x,y,forced){
-  const cycle=['P','B','M','P','E','S','P','B','M','E','L']; /* P frequente; B bomba e E especial vêm de cápsula */
+  const cycle=['P','B','M','P','E','S','P','B','M','E','L']; /* P frequente; B bomba, E especial e L vida vêm de cápsula */
   /* carrierCount já foi incrementado ao nascer o cargueiro: -1 faz o 1º cargueiro soltar P (antes soltava B) */
-  const kind=forced||cycle[Math.max(0,G.carrierCount-1)%cycle.length];
+  let kind=forced||cycle[Math.max(0,G.carrierCount-1)%cycle.length];
+  if(kind==='L'&&G.lives>=MAX_LIVES)kind='S'; /* no teto de vidas, não solta cápsula inútil */
   G.killsNoDrop=0;
   G.powers.push({x,y,kind,t:0,vy:72*ES});
 }
@@ -1919,7 +1922,7 @@ function hurtPlayer(){
   if(G.lives<0){p.alive=false;G.state='over';G.overT=0;
     if(G.score>G.hi){G.hi=G.score;store.set('hi',G.hi)}
     document.body.classList.remove('playing');musicStop();}
-  else{p.x=PW/2;p.y=playerHomeY();p.invuln=2.6;G.ebullets.length=0;showMsg('NAVE PERDIDA! RESTAM '+(G.lives+1),1.8);}
+  else{p.x=PW/2;p.y=playerHomeY();p.invuln=2.6;G.ebullets.length=0;showMsg('NAVE PERDIDA! RESTAM '+totalLives()+' VIDAS',1.8);}
 }
 function hurtEnemy(e,dmg,x,y){
   e.hp-=dmg;e.flash=.07;sparks(x,y,3,'#ffd23e');
@@ -1939,8 +1942,8 @@ function hurtEnemy(e,dmg,x,y){
       if(G.killsNoDrop>=12){
         const kind=(G.weapon<5||!G.laser)?'P':G.bombs<3?'B':G.special<3?'E':'S';
         dropPower(e.x,e.y,kind);}
-      else if(Math.random()<.06){const r=Math.random(); /* queda aleatória com P como cápsula mais comum */
-        dropPower(e.x,e.y,r<.5?'P':r<.68?'B':r<.86?'E':'S');}}}
+      else if(Math.random()<.06){const r=Math.random(); /* mesmo ritmo geral; ♥ é rara: 8% das quedas aleatórias (~0,48% por nave comum) */
+        dropPower(e.x,e.y,r<.45?'P':r<.62?'B':r<.79?'E':r<.92?'S':'L');}}}
 }
 function applyPower(kind){
   if(kind==='STAR'){sfx.power();if(G.bonus)G.bonus.stars++;addScore(250);return}
@@ -1952,7 +1955,7 @@ function applyPower(kind){
   else if(kind==='S'){G.shield=Math.min(3,G.shield+1);showMsg('ESCUDO +1 ('+G.shield+')',1.6)}
   else if(kind==='B'){if(G.bombs<3){G.bombs++;showMsg('💣 BOMBA +1 ('+G.bombs+'/3)',1.6)}else showMsg('💣 BOMBAS CHEIAS (3/3)',1.4)}
   else if(kind==='E'){if(G.special<3){G.special++;showMsg('⚡ ESPECIAL +1 ('+G.special+'/3)',1.6)}else showMsg('⚡ ESPECIAIS CHEIOS (3/3)',1.4)}
-  else if(kind==='L'){G.lives=Math.min(5,G.lives+1);showMsg('VIDA EXTRA!',1.8)}
+  else if(kind==='L'){if(G.lives<MAX_LIVES){G.lives++;showMsg('♥ VIDA EXTRA! ('+totalLives()+'/6)',1.8)}else showMsg('♥ VIDAS CHEIAS (6/6)',1.4)}
   addScore(50);
 }
 
@@ -2210,10 +2213,10 @@ function drawPanel(g,x,w,side){
       txt(g,'AÇO',cx,66,17,'#ff3b57','center',true);
       txt(g,'JWJ',cx,104,14,'#ffd23e','center',true);
       txt(g,'PRODUÇÕES',cx,122,10,'#9aa4b2','center',true);
-      /* vidas */
-      txt(g,'VIDAS',cx,168,11,'#9aa4b2','center',true);
-      for(let i=0;i<Math.max(0,G.lives+ (G.state==='playing'?1:0));i++)
-        g.drawImage(playerSprite(),cx-36+i*26,182,22,19);
+      /* vidas: total = reserva + nave atual, teto 6 */
+      txt(g,'VIDAS ♥ '+totalLives()+'/6',cx,168,11,'#ff8fb3','center',true);
+      for(let i=0;i<totalLives();i++)
+        g.drawImage(playerSprite(),cx-39+(i%3)*26,182+Math.floor(i/3)*22,22,19);
       txt(g,'BOMBAS 💣 x'+G.bombs+'/3',cx,238,12,'#ffd23e','center',true);
       txt(g,'ESPECIAIS ⚡ x'+G.special+'/3',cx,254,12,'#37c8ff','center',true);
       txt(g,'TIRO NV '+G.weapon+(G.laser?' LASER':''),cx,268,11,'#fff','center',true);
@@ -2435,8 +2438,9 @@ function drawGame(g){
     txt(g,'PONTOS '+G.score,8*ES,17*ES,12*ES,'#ffd23e','left',true);
     txt(g,'F'+(G.stage+1)+' · '+diff().label,PW<520?PW/2-46*ES:PW/2+18*ES,17*ES,12*ES,'#fff','center',true); /* sem sobrepor 💣/⚡ no retrato */
     txt(g,'💣x'+G.bombs+'  ⚡x'+G.special,PW-118*ES,17*ES,13*ES,'#fff','right',true); /* fora debaixo do botão ❚❚ */
-    for(let i=0;i<Math.max(0,G.lives+(G.state==='playing'?1:0));i++)
+    for(let i=0;i<totalLives();i++)
       g.drawImage(playerSprite(),8*ES+i*24*ES,PH-124*ES,22*ES,19*ES);
+    txt(g,'♥ '+totalLives()+'/6',12*ES+totalLives()*24*ES,PH-114*ES,13*ES,'#ff8fb3','left',true);
     if(G.shield>0)txt(g,'🛡x'+G.shield,PW-8*ES,playerMaxY(PW-8*ES)-22*ES,14*ES,'#37c8ff','right',true);
     /* barra do especial */
     {const bw2=Math.min(230*ES,PW*.42),bx2=(PW-bw2)/2,by2=PH-17*ES;
@@ -2605,6 +2609,8 @@ function drawHowto(g){
     ['S','Escudo absorve 1 impacto'],
     ['B / ⚡','Cápsula de bomba / especial'],
     ['','destruindo naves; máx. 3'],
+    ['♥ Vida','Cápsula rara das naves;'],
+    ['','máx. 6 vidas no total'],
     ['💣 Bomba','Limpa tiros e danifica tudo'],
     ['⚡ Especial','Tempestade de Aço;'],
     ['','estoque de até 3 cargas'],
@@ -2942,7 +2948,7 @@ function drawClear(g){
     txt(g,r[1],panelX+panelW-24,y,16*ES,i===3&&G.newRecord?'#ffd23e':'#fff','right',true);});
   if(G.stage<9)button(g,PW/2-150,PH/2+82,300,58,
     BONUS_AFTER.includes(G.stage)?'▶ FASE BÔNUS':'▶ PRÓXIMA FASE','#0e9c6e',
-    ()=>{G.lives=Math.min(5,G.lives+1); /* bomba/especial não ganham de presente: só cápsula */
+    ()=>{G.lives=Math.min(MAX_LIVES,G.lives+1); /* bomba/especial não ganham de presente: só cápsula */
       if(BONUS_AFTER.includes(G.stage))startBonus(G.stage+1);else startStage(G.stage+1)});
   else txt(g,'Você destruiu a Nave-Mãe Ômega!',PW/2,PH/2+104,15*ES,'#fff');
   button(g,PW/2-110,PH/2+152,220,46,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
@@ -3129,7 +3135,7 @@ if(q.get('demo')==='howto'){
   }
   if(q.get('freeze')){G.paused=false;}
 }
-window.__ESQUADRAO={G,DIFFS,diff,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
+window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H})};
 </script>
 </body>
 </html>

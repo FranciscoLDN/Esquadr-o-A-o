@@ -1,4 +1,4 @@
-const CACHE='esquadrao-aco-v26-profundidade-cenario';
+const CACHE='esquadrao-aco-v27-capsula-vida';
 const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png',
 'final/final-1.webp','final/final-2.webp','final/final-3.webp','final/final-4.webp','final/final-5.webp','final/final-6.webp'];
 self.addEventListener('install',e=>{

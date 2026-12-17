@@ -76,7 +76,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v28-tela-cheia` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v30-chefes-diferentes-controle` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -334,3 +334,29 @@ Versão atual do cache: `esquadrao-aco-v28-tela-cheia` (em `sw.js`).
 - COMO JOGAR ganhou a linha da pausa. Profundidade do cenário, final
   3D com gancho, 5 naves, cápsulas (incl. a ♥) e tela cheia intactos.
   Service worker `esquadrao-aco-v29-pausa-foto-menu`.
+
+## Versão 30 — chefões realmente diferentes e controle na pausa/menus
+
+- **Cada chefão tem tamanho e formato próprios**: Kron largo e baixo de cascos
+  gêmeos; Vex disco solar achatado; Abismo porta-naves alto e estreito com
+  núcleo na torre; Juggernaut bloco blindado de núcleo baixo; Nivar cristal
+  alto em losango; Magmar forja com núcleo-fornalha alto; Venom hidra larga de
+  núcleo-boca baixo; Volt torre alta com núcleo no topo; Krag broca alta;
+  Ômega anel orbital enorme.
+- **Canhões em lugares e quantidades diferentes** (5 a 8 armas por chefão) e
+  de tipos diferentes — simples, duplo, pesado, rápido, leque e raio — cada
+  um com desenho, resistência, cadência e padrão de tiro próprios. Destruir
+  as armas continua derrubando cerca de 1/3 da vida no total e expondo o
+  núcleo (dano x3); a segunda fase enfurecida foi mantida.
+- **Movimento e ataque principal próprios**: varredura dos cascos gêmeos,
+  pairar solar com chuva em colunas, avanço do porta-naves lançando caças,
+  deslocamento de esteira com morteiros, círculo do cristal, balanço da
+  forja com lava das chaminés, balanço da hidra em espiral, disparada do
+  Volt com raios das bobinas, investida da broca e órbita do anel Ômega.
+- **Controle corrigido na pausa e nos menus**: antes o gamepad só era lido
+  com o jogo rodando, então pausar pelo Start prendia o jogador. Agora o
+  controle é lido em todas as telas — analógico ou setas navegam com foco
+  amarelo visível, **A confirma, B volta/despausa e Start pausa/despausa** —
+  na pausa, tela inicial (incl. fases e escolha de nave), OPÇÕES, COMO
+  JOGAR, fase completa, fim de jogo e final.
+  Service worker `esquadrao-aco-v30-chefes-diferentes-controle`.

@@ -1,5 +1,7 @@
 # Esquadrão Aço — JWJ Produções
 
+> Atualização de ícone do app: tela inicial restaurada ao visual anterior aprovado; novo ícone PWA (192/512/maskable/apple-touch) para a foto do app no celular. Cache `esquadrao-aco-v16-icone-app`.
+
 Navinha vertical arcade em pixel art 16-bit, arte original desenhada em código.
 Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
 `index.html`, sem imagens externas — carregamento rápido).
@@ -66,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 13 musicas diferentes por fase`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 17 icone app e auditoria de bugs`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v13-musicas-diferentes` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v17-auditoria-bugs` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -121,3 +123,34 @@ Versão atual do cache: `esquadrao-aco-v13-musicas-diferentes` (em `sw.js`).
   pouco menores, teto de ~27 inimigos e reposição mais espaçada.
 - **Power-up de tiro como na v11**: cápsula P frequente, **1 cápsula sobe um
   nível** e tomar dano derruba só 1 nível (mantém os mísseis).
+
+## Versão 14 — áudio equilibrado e efeitos audíveis
+
+- **Menos agudo**: corte de brilho na música (highshelf −10 dB acima de
+  4,2 kHz), guitarra com passa-baixa em 1.750 Hz, harmônico agudo do solo
+  bem mais baixo, chimbal/prato/caixa com corte de agudos e volume menor.
+- **Canais separados** de música e efeitos, com compressor no mestre para
+  nada estourar; explosões grandes abaixam a música por um instante
+  (ducking) para aparecerem.
+- **Efeitos que faltavam ou estavam enterrados sob a música**: tiro do
+  jogador presente e curto, laser, tiro inimigo (naves, torres e ataques
+  do chefão), impacto em nave inimiga, **chefão sendo atingido** (casco,
+  torre e núcleo com som metálico próprio), explosão de nave, explosões
+  em cadeia das torres e **explosão final grande do chefão** em camadas.
+- Trava de repetição nos efeitos frequentes para não empilhar dezenas de
+  sons iguais por segundo e virar ruído.
+
+## Versão 16 — ícone do app
+
+- Ícone novo do app instalado (caça/estrela arcade), tela inicial antiga
+  mantida.
+
+## Versão 17 — auditoria de bugs
+
+- Helicóptero, transporte, gunship e bombardeiro agora descem e saem da
+  tela depois de um tempo (antes ficavam pairando e atirando para sempre,
+  acumulando e inundando a tela de tiros nas fases 7 e 9).
+- Leque de tiros ao destruir transporte/gunship menor e mais rápido.
+- COMO JOGAR corrigido: 1 cápsula P sobe o tiro (estava escrito 2).
+- Tiro grande do chefão (morteiro/lava) desenhado do tamanho que acerta.
+- Contador de bombas do HUD fora debaixo do botão de pausa.

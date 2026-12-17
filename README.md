@@ -37,10 +37,10 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
   lados; **tela de fase completa** com pontos, pontos da fase, precisão dos
   tiros e recorde.
 - **Power-ups**: P sobe o tiro (duplo → triplo → quádruplo → quíntuplo →
-  laser), M mísseis teleguiados, S escudo, B bomba extra, ♥ vida extra.
-- **Bomba limitada** que limpa os tiros inimigos e danifica tudo na tela.
-- **Especial ⚡ Tempestade de Aço**: enche destruindo naves; cheio (100%), botão ESPECIAL (celular), E (PC) ou Y (controle) limpa os tiros e danifica tudo.
-- **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas/bombas iniciais e pontos), orientação Vertical/Horizontal e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
+  laser), M mísseis teleguiados, S escudo, B bomba, ⚡ especial, ♥ vida extra — todos caem das naves destruídas, no mesmo ritmo.
+- **Bomba** que limpa os tiros inimigos e danifica tudo na tela: só pegando a cápsula B durante a fase, estoque de no máximo 3.
+- **Especial ⚡ Tempestade de Aço**: estoque de até 3 cargas, cada uma da cápsula ⚡ que cai das naves destruídas (mesmo ritmo das cápsulas de tiro); botão ESPECIAL (celular), E (PC) ou Y (controle) limpa os tiros e danifica tudo. HUD mostra 💣xN e ⚡xN/3.
+- **Botão OPÇÕES na tela inicial**: dentro dele ficam dificuldade FÁCIL / MÉDIO (padrão) / DIFÍCIL (salva no aparelho; muda vida/tiros/velocidade de inimigos e chefões, vidas iniciais e pontos), orientação Vertical/Horizontal e som ligado/desligado, com botão VOLTAR. A tela inicial fica limpa, sem fileiras soltas de dificuldade/orientação.
 - Vidas, continue pela fase liberada, recorde e progresso salvos no aparelho.
 - **Tela cheia responsiva**: no retrato, sem faixas pretas nem painéis laterais;
   na paisagem, painéis finos nas bordas e o restante todo de área de jogo.
@@ -68,12 +68,12 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    GitHub Desktop.
 2. Copiar o **conteúdo** do pacote `jogo-navinha.zip` para dentro da pasta do
    clone.
-3. Commit na `main` (sugestão: `Versao 17 icone app e auditoria de bugs`) e **Push origin**.
+3. Commit na `main` (sugestão: `Versao 18 continuar na mesma fase bomba especial capsula`) e **Push origin**.
 4. Na Vercel, importar o repositório como projeto novo (sem build, site
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v17-auditoria-bugs` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v18-continuar-fase-capsulas` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -154,3 +154,16 @@ Versão atual do cache: `esquadrao-aco-v17-auditoria-bugs` (em `sw.js`).
 - COMO JOGAR corrigido: 1 cápsula P sobe o tiro (estava escrito 2).
 - Tiro grande do chefão (morteiro/lava) desenhado do tamanho que acerta.
 - Contador de bombas do HUD fora debaixo do botão de pausa.
+
+## Versão 18 — continuar na mesma fase, bomba/especial de cápsula
+
+- Morrer numa fase (ex.: fase 4) não volta mais para a fase 1: o botão do
+  fim de jogo é **CONTINUAR NA FASE N** e a fase alcançada fica liberada
+  para o CONTINUAR da tela inicial.
+- Menos inimigos na tela: formações menores, ondas mais espaçadas, teto de
+  18 simultâneos e reforços do chefão de 2 naves.
+- Bomba e especial só adquiridos durante a fase, caindo das naves destruídas
+  no mesmo sistema e ritmo das cápsulas de tiro (ciclo do cargueiro +
+  queda aleatória), respeitando o teto de **3 bombas e 3 especiais**.
+  O especial deixou de ser barra que enche e virou estoque de cargas,
+  mostrado no HUD (💣xN · ⚡xN/3 e marcadores embaixo).

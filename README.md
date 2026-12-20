@@ -1,5 +1,9 @@
 # Esquadrão Aço — JWJ Produções
 
+> Versão 33 (2026-12-19): cantos livres para voar — nave vai até o fundo em qualquer canto; botões TIRO/BOMBA/ESPECIAL menores (54/52/52px), bem transparentes e somem (sem capturar o toque) quando a nave chega perto. Gestos de reserva: 2 toques rápidos = bomba, 2 dedos na tela = especial. Cache `esquadrao-aco-v33-cantos-livres`.
+>
+> Versão 32 (2026-12-19): botões do celular menores e mais transparentes nos cantos (TIRO 64px, BOMBA/ESPECIAL 60px no retrato), sem cobrir a nave nem o centro. Cache `esquadrao-aco-v32-botoes-menores`.
+
 > Atualização de ícone do app: tela inicial restaurada ao visual anterior aprovado; novo ícone PWA (192/512/maskable/apple-touch) para a foto do app no celular. Cache `esquadrao-aco-v16-icone-app`.
 
 Navinha vertical arcade em pixel art 16-bit, arte original desenhada em código.

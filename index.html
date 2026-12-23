@@ -1425,6 +1425,20 @@ const SHIPS=[
 ];
 let selectedShip=clamp(parseInt(store.get('ship',0),10)||0,0,SHIPS.length-1);
 function ship(){return SHIPS[G.ship]||SHIPS[0]}
+/* v36: última partida que venceu o jogo, salva no aparelho para o REVER
+   FINAL mostrar o resultado real (e não pontos/precisão zerados da
+   memória). Save antigo de quem já completou não tem esse registro:
+   nesse caso o resultado mostra só o recorde, sem inventar números. */
+function validLastWin(v){
+  if(!v||typeof v!=='object')return null;
+  const num=(x,max)=>{const n=Math.floor(Number(x));return isFinite(n)&&n>=0&&n<=max?n:null};
+  const score=num(v.score,999999999),shots=num(v.shots,9999999),hits=num(v.hits,9999999);
+  const shipIdx=num(v.ship,SHIPS.length-1),lives=num(v.lives,6);
+  if(score==null||shots==null||hits==null||shipIdx==null||lives==null)return null;
+  if(!DIFFS[v.diff])return null;
+  return {score,shots,hits:Math.min(hits,shots),ship:shipIdx,diff:v.diff,lives,
+    newRecord:v.newRecord===true};
+}
 function playerSprite(){return sprShips[G.ship]||sprShips[0]}
 const G={
   state:'title',stage:0,score:0,hi:store.get('hi',0),unlocked:store.get('unlocked',0),
@@ -1435,7 +1449,8 @@ const G={
   bullets:[],ebullets:[],enemies:[],parts:[],powers:[],popups:[],missilesArr:[],delayed:[],hitStop:0,
   boss:null,waveT:0,spawned:0,carrierCount:0,killsNoDrop:0,paused:false,overT:0,clearT:0,warningT:0,warningBeepT:0,
   shots:0,hits:0,stageScore0:0,newRecord:false,combo:0,comboT:0,bonus:null,
-  introT:0,introNext:null,introPadPrev:false,victoryT:0,wreck:null,endingSlide:0,endingT:0,endingPadPrev:false,completed:store.get('completed',false)===true,
+  introT:0,introNext:null,introPadPrev:false,victoryT:0,wreck:null,endingSlide:0,endingT:0,endingFrom:null,endingPadPrev:false,completed:store.get('completed',false)===true,
+  lastWin:validLastWin(store.get('lastWin',null)),endingResult:null,
 };
 G_READY=true;
 function totalLives(){return Math.max(0,G.lives+1)} /* reserva + nave atual */
@@ -1993,11 +2008,21 @@ const ENDING_SCENES=[
  {title:'A ÚLTIMA DEFESA',lines:['O piloto tirou o capacete e olhou o céu limpo.','Ele não salvou a Terra sozinho: salvou por','todos que resistiram. Missão cumprida.'],hook:'Mas... realmente estamos seguros?'},
 ];
 function startEnding(fromMenu){
-  G.state='ending';G.endingSlide=0;G.endingT=0;G.endingPadPrev=true;
+  G.state='ending';G.endingSlide=0;G.endingT=0;G.endingFrom=null;G.endingPadPrev=true;
   G.ebullets.length=0;G.enemies.length=0;G.bullets.length=0;G.wreck=null;
   document.body.classList.remove('playing');
-  if(!fromMenu){G.completed=true;store.set('completed',true);}
-  musicStart(true);
+  if(!fromMenu){G.completed=true;store.set('completed',true);
+    /* v36: guarda a partida que venceu (pontos, precisão da última fase,
+       nave, dificuldade e vidas restantes) para o resultado e para o
+       REVER FINAL pelo menu mostrarem essa partida, não zeros. */
+    G.lastWin={score:G.score,shots:G.shots,hits:G.hits,ship:G.ship,diff:G.diff,
+      lives:totalLives(),newRecord:!!G.newRecord};
+    store.set('lastWin',G.lastWin);}
+  /* rever pelo menu: resultado é a última vitória salva; sem ela (save
+     antigo), endingResult fica null e a tela mostra só o recorde */
+  G.endingResult=G.lastWin||null;
+  musicStart(); /* v36: sem force — a fanfarra da vitória continua nos
+    quadros, sem reiniciar do zero; vindo do menu ela começa aqui */
 }
 function finishGame(){
   G.unlocked=9;store.set('unlocked',9);
@@ -2008,14 +2033,14 @@ function finishGame(){
 }
 function nextEnding(){
   if(G.state!=='ending')return;
-  if(G.endingSlide<ENDING_SCENES.length-1){G.endingSlide++;G.endingT=0;sfx.power();}
-  else{G.state='endingScore';G.endingT=0;musicStart(true);}
+  if(G.endingSlide<ENDING_SCENES.length-1){G.endingFrom=G.endingSlide;G.endingSlide++;G.endingT=0;sfx.power();}
+  else{G.state='endingScore';G.endingT=0;musicStart();} /* fanfarra continua, sem reiniciar */
 }
 function prevEnding(){
-  if(G.state==='ending'&&G.endingSlide>0){G.endingSlide--;G.endingT=0;sfx.power();}
+  if(G.state==='ending'&&G.endingSlide>0){G.endingFrom=G.endingSlide;G.endingSlide--;G.endingT=0;sfx.power();}
 }
 function skipEnding(){
-  if(G.state==='ending'){G.state='endingScore';G.endingT=0;musicStart(true);}
+  if(G.state==='ending'){G.state='endingScore';G.endingT=0;musicStart();} /* idem */
 }
 
 /* ---------- fase bônus curta (sem morrer) ---------- */
@@ -2831,7 +2856,7 @@ function drawTitle(g){
     const cardW=Math.min(98,(PW*.52-32)/5);
     const cardsEnd=shipCards(rx,282,cardW,72);
     txt(g,sel.trait,rx,cardsEnd+18,13,'#fff','center',true);
-    if(G.completed||G.unlocked>=9)
+    if(G.completed) /* v36: só depois de vencer o Ômega — alcançar a fase 10 não entrega o final */
       button(g,rx-130,cardsEnd+38,260,48,'★ REVER FINAL','#7a4b12',()=>{audioInit();startEnding(true)});
     return;
   }
@@ -2869,7 +2894,7 @@ function drawTitle(g){
   txt(g,'ESCOLHA SUA NAVE · '+sel.name,PW/2,shipLabelY,15,'#ffd23e','center',true);
   const cardsEnd=shipCards(PW/2,shipLabelY+14,64,72);
   txt(g,sel.trait,PW/2,cardsEnd+16,13,'#fff','center',true);
-  if(G.completed||G.unlocked>=9)
+  if(G.completed) /* v36: só depois de vencer o Ômega — alcançar a fase 10 não entrega o final */
     button(g,PW/2-110,PH-58,220,46,'★ REVER FINAL','#7a4b12',()=>{audioInit();startEnding(true)});
   /* tela inicial limpa: instruções só no botão COMO JOGAR */
 }
@@ -2976,13 +3001,13 @@ function comicBurst(g,x,y,r,rot){
     comicPoly(g,pts,color,'#10131c',Math.max(2,r*.025));
   }
 }
-function comicFighter(g,x,y,w,rot,flame){
+function comicFighter(g,x,y,w,rot,flame,shipIdx){ /* shipIdx opcional (v36: resultado mostra a nave que venceu) */
   g.save();g.translate(x,y);g.rotate(rot||0);
   if(flame){
     comicPoly(g,[[-w*.08,w*.34],[w*.08,w*.34],[0,w*.72]],'#37c8ff');
     comicPoly(g,[[-w*.04,w*.34],[w*.04,w*.34],[0,w*.58]],'#fff',false);
   }
-  g.drawImage(playerSprite(),-w/2,-w*.44,w,w*.875);
+  g.drawImage(shipIdx!=null&&sprShips[shipIdx]?sprShips[shipIdx]:playerSprite(),-w/2,-w*.44,w,w*.875);
   g.restore();
 }
 function comicPilot(g,x,y,h,armUp){
@@ -3189,24 +3214,48 @@ function drawEnding(g){
   txt(g,'QUADRO '+(idx+1)+' DE '+ENDING_SCENES.length,PW/2,LAND?46:54,12*ES,'#9aa4b2','center',true);
   const margin=LAND?26:12;
   const frameX=margin,frameY=LAND?56:66,frameW=PW-margin*2;
-  /* desenho GRANDE: ocupa a maior parte da tela, como nos quadrinhos.
-     No último quadro, cede só o espaço da frase-gancho da continuação. */
-  const hookH=scene.hook?(LAND?21:26):0;
-  const frameH=(LAND?PH*.56:PH*.625)-hookH;
-  drawEndingScene(g,idx,frameX,frameY,frameW,frameH);
-  const capY=frameY+frameH+(LAND?10:12),capH=(LAND?92:122)+hookH;
-  R(g,frameX,capY,frameW,capH,'#fff8dc');
-  g.strokeStyle='#10131c';g.lineWidth=5;g.strokeRect(frameX+2,capY+2,frameW-4,capH-4);
-  txt(g,scene.title,PW/2,capY+(LAND?19:25),fitSize(scene.title,LAND?18:20,frameW-28,true),'#c2222e','center',true);
-  scene.lines.forEach((line,i)=>{
-    txt(g,line,PW/2,capY+(LAND?43:57)+i*(LAND?19:24),
-      fitSize(line,LAND?16:16.5,frameW-48,false),'#10131c','center',false);
-  });
-  if(scene.hook){
-    const hookY=capY+(LAND?43:57)+scene.lines.length*(LAND?19:24)+(LAND?2:4);
-    txt(g,scene.hook,PW/2,hookY,
-      fitSize(scene.hook,LAND?17:18,frameW-40,true),'#8f1020','center',true);
-  }
+  /* Um quadro = desenho GRANDE + legenda, exatamente como aprovado.
+     A função só foi separada para o fade curto entre quadros (v36). */
+  const drawSlide=(sIdx,artAlpha=1,textAlpha=1,boxOpaque=false)=>{
+    const sc=ENDING_SCENES[sIdx];
+    /* desenho GRANDE: ocupa a maior parte da tela, como nos quadrinhos.
+       No último quadro, cede só o espaço da frase-gancho da continuação. */
+    const hookH=sc.hook?(LAND?21:26):0;
+    const frameH=(LAND?PH*.56:PH*.625)-hookH;
+    g.save();g.globalAlpha=artAlpha;
+    drawEndingScene(g,sIdx,frameX,frameY,frameW,frameH);
+    g.restore();
+    const capY=frameY+frameH+(LAND?10:12),capH=(LAND?92:122)+hookH;
+    /* no fade a caixa da legenda entra opaca (cobre o texto anterior,
+       sem texto sobre texto) e só o texto novo surge aos poucos */
+    g.save();g.globalAlpha=boxOpaque?1:textAlpha;
+    R(g,frameX,capY,frameW,capH,'#fff8dc');
+    g.strokeStyle='#10131c';g.lineWidth=5;g.strokeRect(frameX+2,capY+2,frameW-4,capH-4);
+    g.restore();
+    g.save();g.globalAlpha=textAlpha;
+    txt(g,sc.title,PW/2,capY+(LAND?19:25),fitSize(sc.title,LAND?18:20,frameW-28,true),'#c2222e','center',true);
+    sc.lines.forEach((line,i)=>{
+      txt(g,line,PW/2,capY+(LAND?43:57)+i*(LAND?19:24),
+        fitSize(line,LAND?16:16.5,frameW-48,false),'#10131c','center',false);
+    });
+    if(sc.hook){
+      const hookY=capY+(LAND?43:57)+sc.lines.length*(LAND?19:24)+(LAND?2:4);
+      txt(g,sc.hook,PW/2,hookY,
+        fitSize(sc.hook,LAND?17:18,frameW-40,true),'#8f1020','center',true);
+    }
+    g.restore();
+  };
+  /* v36: fade de ~200ms entre quadros usando endingT (antes ele era
+     contado e nunca lido: o corte era seco). A arte cruza de um quadro
+     ao outro e o texto da legenda surge limpo; cabeçalho e botões
+     ficam firmes, a navegação não espera o fade e tocar rápido de
+     novo só troca o quadro de origem. */
+  const from=G.endingFrom;
+  if(G.endingT<.2&&from!=null&&from!==idx&&from>=0&&from<ENDING_SCENES.length){
+    drawSlide(from);
+    const a=clamp(G.endingT/.2,0,1);
+    drawSlide(idx,a,a,true);
+  }else drawSlide(idx);
   const by=PH-(LAND?58:76),bh=LAND?42:52;
   const bw=Math.min(190,(PW-54)/3);
   if(idx>0)button(g,PW/2-bw*1.55,by,bw,bh,'◀ ANTERIOR','#454e59',prevEnding);
@@ -3214,22 +3263,44 @@ function drawEnding(g){
   button(g,PW/2+bw*.55,by,bw,bh,'PULAR ⏭','#454e59',skipEnding);
 }
 function drawEndingScore(g){
+  const res=G.endingResult||G.lastWin||null; /* partida que venceu (v36) */
   R(g,0,0,PW,PH,'#07102b');
   comicStars(g,0,0,PW,PH*.72,70,777);
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.20,'#ffd23e');
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.155,'#fff3b0',false);
-  comicFighter(g,PW/2,PH*(LAND?.25:.21),Math.min(PW,PH)*.34,0,true);
+  comicFighter(g,PW/2,PH*(LAND?.25:.21),Math.min(PW,PH)*.34,0,true,res?res.ship:null);
   const panelW=Math.min(PW-40,620),panelX=(PW-panelW)/2;
   const panelY=PH*(LAND?.43:.36),panelH=LAND?190:270;
   R(g,panelX,panelY,panelW,panelH,'rgba(8,12,24,.92)');
   g.strokeStyle='#ffd23e';g.lineWidth=3;g.strokeRect(panelX,panelY,panelW,panelH);
   txt(g,'🏆 MISSÃO CUMPRIDA!',PW/2,panelY+(LAND?30:42),LAND?28:32,'#ffd23e','center',true);
   txt(g,'A invasão alienígena acabou.',PW/2,panelY+(LAND?58:78),15*ES,'#fff','center',true);
-  const acc=G.shots>0?Math.round(G.hits/G.shots*100):0;
-  const rows=[['PONTOS',String(G.score)],['RECORDE',String(G.hi)+(G.newRecord?'  ★ NOVO!':'')],['PRECISÃO DA ÚLTIMA FASE',acc+'%']];
-  rows.forEach((r,i)=>{const yy=panelY+(LAND?88:122)+i*(LAND?28:38);
+  /* v36: o resultado é a partida que venceu (salva em lastWin), não os
+     números da memória — rever pelo menu sem partida em andamento não
+     mostra mais PONTOS 0 / PRECISÃO 0%. Save antigo de quem já
+     completou, sem lastWin: mostra só o recorde, sem inventar o resto. */
+  const rows=[];
+  if(res){
+    rows.push(['PONTOS',String(res.score)]);
+    rows.push(['RECORDE',String(Math.max(G.hi,res.score))+(res.newRecord?'  ★ NOVO!':'')]);
+    if(res.shots>0)rows.push(['PRECISÃO DA ÚLTIMA FASE',Math.round(res.hits/res.shots*100)+'%']);
+  }else if(G.hi>0)rows.push(['RECORDE',String(G.hi)]);
+  const rowsY=panelY+(LAND?88:122),rowStep=LAND?28:38;
+  rows.forEach((r,i)=>{const yy=rowsY+i*rowStep;
     txt(g,r[0],panelX+24,yy,13*ES,'#9aa4b2','left',true);
-    txt(g,r[1],panelX+panelW-24,yy,16*ES,i===1&&G.newRecord?'#ffd23e':'#fff','right',true);});
+    txt(g,r[1],panelX+panelW-24,yy,16*ES,res&&i===1&&res.newRecord?'#ffd23e':'#fff','right',true);});
+  /* v36: uma linha de consequência da partida que venceu — nave,
+     dificuldade e vidas restantes. Sem partida salva, some com
+     elegância (save antigo não ganha número inventado). */
+  if(res){
+    const line=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label+' · ♥ '+res.lives+
+      (res.lives===1?' vida restante':' vidas restantes');
+    let size=14*ES;
+    g.font='bold '+size+'px "Courier New",monospace';
+    while(size>10&&g.measureText(line).width>panelW-40){
+      size-=.5;g.font='bold '+size+'px "Courier New",monospace';}
+    txt(g,line,PW/2,rowsY+rows.length*rowStep-(LAND?4:6),size,'#37c8ff','center',true);
+  }
   const by=panelY+panelH+(LAND?14:24),bh=LAND?42:54;
   const bw=Math.min(210,(PW-54)/3);
   button(g,PW/2-bw*1.55,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
@@ -3461,6 +3532,7 @@ if(q.get('demo')==='howto'){
   G.introT=clamp(parseFloat(q.get('introT')||'11')||11,0,INTRO_DUR-1);
 }else if(q.get('demo')==='ending'||q.get('demo')==='endingScore'){
   G.stage=9;G.score=128450;G.hi=128450;G.newRecord=true;G.shots=842;G.hits=611;G.completed=true;
+  G.lastWin={score:128450,shots:842,hits:611,ship:G.ship,diff:G.diff,lives:3,newRecord:true}; /* demo v36: resultado cheio, sem gravar save */
   startEnding(true);
   G.endingSlide=clamp(parseInt(q.get('slide')||'0',10)||0,0,ENDING_SCENES.length-1);
   if(q.get('demo')==='endingScore')G.state='endingScore';

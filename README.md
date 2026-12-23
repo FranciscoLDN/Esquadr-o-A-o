@@ -1,5 +1,7 @@
 # Esquadrão Aço — JWJ Produções
 
+> Versão 36 (2026-12-23): microajustes fora dos quadros do final (os 6 quadros, textos, ordem, arte 3D, gancho e encenação aprovados não mudaram). **REVER FINAL no menu só depois de vencer a Nave-Mãe Ômega** — alcançar a fase 10 não entrega mais o final antes da hora; quem já tinha completado continua vendo o botão. A partida que venceu fica salva no aparelho (pontos, precisão da última fase, nave, dificuldade e vidas restantes): rever pelo menu mostra esse resultado real, não mais PONTOS 0 / PRECISÃO 0%; save antigo sem esse registro mostra só o recorde. A tela de resultado ganhou uma linha com nave · dificuldade · vidas restantes da partida vencedora. **Fanfarra de vitória não reinicia** nas transições vitória → quadros → resultado. **Fade de ~200ms entre os quadros** (o `endingT` já existia e não era lido), sem atrasar a navegação. 10 fases, 10 chefes, 5 naves, pixel art e save preservados. Cache `esquadrao-aco-v36-final-rever-resultado`.
+
 > Versão 35 (2026-12-23): impacto e ritmo — tiro empurra e amassa a nave atingida (faísca na direção do tiro, anel de impacto, som proporcional; nave grande mal se mexe), clarão de boca e recuo visual leve ao atirar, explosões com onda de choque, destroços girando e cadeia atrasada ao lado (teto de partículas mantido), micro-pausa só ao destruir nave grande. Cada chefão ganhou **ataque-assinatura próprio** a cada ~7s, avisado por 0,65s de carga no núcleo (anel fechando + som): cortina do Kron, anel com brecha do Vex, torpedos do Abismo, morteiros do Juggernaut, cruz de cristal do Nivar, colunas de lava com brechas do Magmar, espiral do Venom, raios do Volt, leque da broca do Krag e três braços do Ômega — todos com brecha/velocidade para desviar. Ondas novas: pinça, cobra, diagonal e parede com brecha; ordem das ondas gira por fase e o intervalo tem ritmo (rajada/respiro). Pixel art limpa, 10 fases, 10 chefes, 5 naves, 6 slides e save preservados. Cache `esquadrao-aco-v35-impacto-chefes-ritmo`.
 
 > Versão 34 (2026-12-23): corte do excesso para jogar direto — **modo foto removido** (pausa só Continuar/Menu, tecla O livre), botão TELA CHEIA fora das OPÇÕES (tecla F continua), **paisagem maior**: sem painéis laterais, área de jogo na largura inteira da tela deitada, chefão maior e menu deitado grande em duas colunas (título + JOGAR à esquerda; fases, botões e naves à direita). **JOGAR maior e direto para a fase 1** (a história continua no botão HISTÓRIA). OPÇÕES só com dificuldade, tela (vertical/horizontal), som e botão de atirar. Cache `esquadrao-aco-v34-paisagem-maior-sem-foto`.
@@ -83,7 +85,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v35-impacto-chefes-ritmo` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v36-final-rever-resultado` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 
@@ -244,9 +246,11 @@ Versão atual do cache: `esquadrao-aco-v35-impacto-chefes-ritmo` (em `sw.js`).
   abaixo explicando o desfecho da invasão. Botões ANTERIOR, PRÓXIMO e
   PULAR (teclado: setas/Enter/Espaço avança, Esc pula; controle: A avança).
 - Depois dos quadros, tela de **missão cumprida** com pontos, recorde e
-  precisão da última fase, com JOGAR DE NOVO, REVER FINAL e MENU. Quem já
-  terminou (ou já liberou a fase 10) também encontra **REVER FINAL** na
-  tela inicial; o término fica salvo no aparelho.
+  precisão da última fase, nave, dificuldade e vidas restantes da partida
+  vencedora, com JOGAR DE NOVO, REVER FINAL e MENU. Quem já terminou o jogo
+  também encontra **REVER FINAL** na tela inicial (só depois de vencer o
+  Ômega; alcançar a fase 10 não basta); o término e o resultado da última
+  vitória ficam salvos no aparelho.
 - **Escolha de nave na tela inicial**: 5 caças com desenho próprio, nome e
   característica refletida no jogo, escolha salva no aparelho —
   **AÇO-1** equilibrada; **FALCÃO VELOZ** +18% de velocidade e especial um

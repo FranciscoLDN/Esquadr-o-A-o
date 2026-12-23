@@ -1,5 +1,9 @@
 # Esquadrão Aço — JWJ Produções
 
+> Versão 35 (2026-12-23): impacto e ritmo — tiro empurra e amassa a nave atingida (faísca na direção do tiro, anel de impacto, som proporcional; nave grande mal se mexe), clarão de boca e recuo visual leve ao atirar, explosões com onda de choque, destroços girando e cadeia atrasada ao lado (teto de partículas mantido), micro-pausa só ao destruir nave grande. Cada chefão ganhou **ataque-assinatura próprio** a cada ~7s, avisado por 0,65s de carga no núcleo (anel fechando + som): cortina do Kron, anel com brecha do Vex, torpedos do Abismo, morteiros do Juggernaut, cruz de cristal do Nivar, colunas de lava com brechas do Magmar, espiral do Venom, raios do Volt, leque da broca do Krag e três braços do Ômega — todos com brecha/velocidade para desviar. Ondas novas: pinça, cobra, diagonal e parede com brecha; ordem das ondas gira por fase e o intervalo tem ritmo (rajada/respiro). Pixel art limpa, 10 fases, 10 chefes, 5 naves, 6 slides e save preservados. Cache `esquadrao-aco-v35-impacto-chefes-ritmo`.
+
+> Versão 34 (2026-12-23): corte do excesso para jogar direto — **modo foto removido** (pausa só Continuar/Menu, tecla O livre), botão TELA CHEIA fora das OPÇÕES (tecla F continua), **paisagem maior**: sem painéis laterais, área de jogo na largura inteira da tela deitada, chefão maior e menu deitado grande em duas colunas (título + JOGAR à esquerda; fases, botões e naves à direita). **JOGAR maior e direto para a fase 1** (a história continua no botão HISTÓRIA). OPÇÕES só com dificuldade, tela (vertical/horizontal), som e botão de atirar. Cache `esquadrao-aco-v34-paisagem-maior-sem-foto`.
+>
 > Versão 33 (2026-12-19): cantos livres para voar — nave vai até o fundo em qualquer canto; botões TIRO/BOMBA/ESPECIAL menores (54/52/52px), bem transparentes e somem (sem capturar o toque) quando a nave chega perto. Gestos de reserva: 2 toques rápidos = bomba, 2 dedos na tela = especial. Cache `esquadrao-aco-v33-cantos-livres`.
 >
 > Versão 32 (2026-12-19): botões do celular menores e mais transparentes nos cantos (TIRO 64px, BOMBA/ESPECIAL 60px no retrato), sem cobrir a nave nem o centro. Cache `esquadrao-aco-v32-botoes-menores`.
@@ -65,8 +69,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
 - **Celular**: arraste o dedo para mover; botão BOMBA grande no canto;
   ❚❚ pausa. A escolha Vertical/Horizontal fica só dentro de OPÇÕES na tela inicial; não há DEITAR durante o jogo.
 - **PC**: setas ou WASD movem, B/X bomba, E especial, P pausa,
-  **F entra/sai da tela cheia** (também pelo botão em OPÇÕES > TELA;
-  Esc do navegador também sai).
+  **F entra/sai da tela cheia** (Esc do navegador também sai).
 - **Controle Bluetooth/USB**: analógico ou setas movem, B bomba, Y especial, Start pausa.
 
 ## Publicar (Francisco)
@@ -80,7 +83,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v30-chefes-diferentes-controle` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v35-impacto-chefes-ritmo` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 

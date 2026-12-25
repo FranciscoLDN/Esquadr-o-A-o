@@ -1,5 +1,7 @@
 # Esquadrão Aço — JWJ Produções
 
+> Versão 38 (2026-12-25): **letra maior na tela de resultado** — pedido do Francisco ao zerar no aparelho na noite de 24/12 (437640 pontos, recorde 1061280, 35%, AÇO-1, FÁCIL, 2 vidas): a letra do "MISSÃO CUMPRIDA!" estava bem pequena. Só essa tela muda: título, subtítulo, pontos/recorde/precisão, linha nave/dificuldade/vidas (duas linhas no retrato) e botões maiores e legíveis, painel mais alto usando o espaço livre e botões largos em duas linhas no retrato (2 + MENU); na paisagem, painel e botões mais largos. Arte, quadros do final, save e gameplay intactos. Cache `esquadrao-aco-v38-letra-maior-resultado`.
+
 > Versão 37 (2026-12-23): **cantos livres de verdade na vertical** — correção do que o Francisco achou no aparelho ("os botões atrapalham e nao da pra recuar a nave nos cantos da tela"). Os botões de canto (BOMBA/ESPECIAL/TIRO/PAUSA) não capturam mais o toque: quem recebe é o canvas e decide pelo gesto — **toque curto sem arrastar no botão dispara; arrastar a partir do botão voa** (não gasta bomba/especial, não pausa, não trava a nave); segurar o canto recua a nave para ele. Botões menores e mais translúcidos, encostados nas bordas (retrato 46/46/48/42px; paisagem 44/44/46/40px), e só encolhem/desvanecem quando a nave realmente entra no canto deles (inclusive a pausa, que antes nunca saía da frente), voltando utilizáveis quando ela sai. Nave alcança os quatro cantos visível (asa encosta na borda sem sair da tela), recua mais fundo nos cantos inferiores do que no centro e o dedo não precisa mais colar na borda inferior. Multitouch: um dedo voando + outro tocando BOMBA/TIRO funciona; gestos 2 toques = bomba e 2 dedos = especial mantidos. 10 fases, 10 chefes, 5 naves, 6 slides do final, pixel art, pausa só Continuar/Menu e save preservados. Cache `esquadrao-aco-v37-cantos-livres-botoes`.
 
 > Versão 36 (2026-12-23): microajustes fora dos quadros do final (os 6 quadros, textos, ordem, arte 3D, gancho e encenação aprovados não mudaram). **REVER FINAL no menu só depois de vencer a Nave-Mãe Ômega** — alcançar a fase 10 não entrega mais o final antes da hora; quem já tinha completado continua vendo o botão. A partida que venceu fica salva no aparelho (pontos, precisão da última fase, nave, dificuldade e vidas restantes): rever pelo menu mostra esse resultado real, não mais PONTOS 0 / PRECISÃO 0%; save antigo sem esse registro mostra só o recorde. A tela de resultado ganhou uma linha com nave · dificuldade · vidas restantes da partida vencedora. **Fanfarra de vitória não reinicia** nas transições vitória → quadros → resultado. **Fade de ~200ms entre os quadros** (o `endingT` já existia e não era lido), sem atrasar a navegação. 10 fases, 10 chefes, 5 naves, pixel art e save preservados. Cache `esquadrao-aco-v36-final-rever-resultado`.
@@ -87,7 +89,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v37-cantos-livres-botoes` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v38-letra-maior-resultado` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 

@@ -3283,12 +3283,27 @@ function drawEndingScore(g){
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.20,'#ffd23e');
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.155,'#fff3b0',false);
   comicFighter(g,PW/2,PH*(LAND?.25:.21),Math.min(PW,PH)*.34,0,true,res?res.ship:null);
-  const panelW=Math.min(PW-40,620),panelX=(PW-panelW)/2;
-  const panelY=PH*(LAND?.43:.36),panelH=LAND?190:270;
+  /* v38: letra maior e legível no resultado (pedido de Francisco ao
+     zerar no aparelho em 24/12: a letra estava bem pequena). Só esta
+     tela muda: painel mais alto usando o espaço livre abaixo, fontes
+     maiores com ajuste à largura do painel (o título vazava das
+     bordas) e botões largos em duas linhas no retrato. Arte, final,
+     save e gameplay intactos. */
+  const fitSize=(text,maxSize,maxW)=>{
+    let size=maxSize;
+    g.font='bold '+size+'px "Courier New",monospace';
+    while(size>12&&g.measureText(text).width>maxW){
+      size-=.5;g.font='bold '+size+'px "Courier New",monospace';}
+    return size;
+  };
+  const panelW=Math.min(PW-(LAND?40:28),LAND?720:620),panelX=(PW-panelW)/2;
+  const panelY=PH*(LAND?.39:.315),panelH=LAND?218:348;
   R(g,panelX,panelY,panelW,panelH,'rgba(8,12,24,.92)');
   g.strokeStyle='#ffd23e';g.lineWidth=3;g.strokeRect(panelX,panelY,panelW,panelH);
-  txt(g,'🏆 MISSÃO CUMPRIDA!',PW/2,panelY+(LAND?30:42),LAND?28:32,'#ffd23e','center',true);
-  txt(g,'A invasão alienígena acabou.',PW/2,panelY+(LAND?58:78),15*ES,'#fff','center',true);
+  txt(g,'🏆 MISSÃO CUMPRIDA!',PW/2,panelY+(LAND?36:48),
+    fitSize('🏆 MISSÃO CUMPRIDA!',LAND?38:40,panelW-28),'#ffd23e','center',true);
+  txt(g,'A invasão alienígena acabou.',PW/2,panelY+(LAND?70:94),
+    fitSize('A invasão alienígena acabou.',LAND?23:21,panelW-36),'#fff','center',true);
   /* v36: o resultado é a partida que venceu (salva em lastWin), não os
      números da memória — rever pelo menu sem partida em andamento não
      mostra mais PONTOS 0 / PRECISÃO 0%. Save antigo de quem já
@@ -3299,28 +3314,44 @@ function drawEndingScore(g){
     rows.push(['RECORDE',String(Math.max(G.hi,res.score))+(res.newRecord?'  ★ NOVO!':'')]);
     if(res.shots>0)rows.push(['PRECISÃO DA ÚLTIMA FASE',Math.round(res.hits/res.shots*100)+'%']);
   }else if(G.hi>0)rows.push(['RECORDE',String(G.hi)]);
-  const rowsY=panelY+(LAND?88:122),rowStep=LAND?28:38;
+  const rowsY=panelY+(LAND?104:150),rowStep=LAND?34:50;
   rows.forEach((r,i)=>{const yy=rowsY+i*rowStep;
-    txt(g,r[0],panelX+24,yy,13*ES,'#9aa4b2','left',true);
-    txt(g,r[1],panelX+panelW-24,yy,16*ES,res&&i===1&&res.newRecord?'#ffd23e':'#fff','right',true);});
+    const labelSize=LAND?19:17;
+    txt(g,r[0],panelX+24,yy,labelSize,'#9aa4b2','left',true);
+    g.font='bold '+labelSize+'px "Courier New",monospace';
+    const room=panelW-48-g.measureText(r[0]).width-16;
+    txt(g,r[1],panelX+panelW-24,yy,fitSize(r[1],LAND?26:25,room),
+      res&&i===1&&res.newRecord?'#ffd23e':'#fff','right',true);});
   /* v36: uma linha de consequência da partida que venceu — nave,
      dificuldade e vidas restantes. Sem partida salva, some com
-     elegância (save antigo não ganha número inventado). */
+     elegância (save antigo não ganha número inventado).
+     v38: no retrato vira duas linhas para a letra poder crescer. */
   if(res){
-    const line=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label+' · ♥ '+res.lives+
-      (res.lives===1?' vida restante':' vidas restantes');
-    let size=14*ES;
-    g.font='bold '+size+'px "Courier New",monospace';
-    while(size>10&&g.measureText(line).width>panelW-40){
-      size-=.5;g.font='bold '+size+'px "Courier New",monospace';}
-    txt(g,line,PW/2,rowsY+rows.length*rowStep-(LAND?4:6),size,'#37c8ff','center',true);
+    const vidas='♥ '+res.lives+(res.lives===1?' vida restante':' vidas restantes');
+    if(LAND){
+      const line=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label+' · '+vidas;
+      txt(g,line,PW/2,panelY+200,fitSize(line,21,panelW-40),'#37c8ff','center',true);
+    }else{
+      const line1=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label;
+      txt(g,line1,PW/2,panelY+292,fitSize(line1,20,panelW-40),'#37c8ff','center',true);
+      txt(g,vidas,PW/2,panelY+322,fitSize(vidas,20,panelW-40),'#37c8ff','center',true);
+    }
   }
-  const by=panelY+panelH+(LAND?14:24),bh=LAND?42:54;
-  const bw=Math.min(210,(PW-54)/3);
-  button(g,PW/2-bw*1.55,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
-  button(g,PW/2-bw/2,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
-  button(g,PW/2+bw*.55,by,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
-  txt(g,'JWJ PRODUÇÕES',PW/2,PH-(LAND?18:28),12*ES,'#9aa4b2','center',true);
+  /* v38: botões largos — retrato em duas linhas (2 + MENU), paisagem
+     três lado a lado mais largos; a letra do botão cresce junto. */
+  const by=panelY+panelH+(LAND?12:16),bh=LAND?50:58;
+  if(LAND){
+    const bw=Math.min(270,(PW-70)/3),gap=14,total=bw*3+gap*2,x0=(PW-total)/2;
+    button(g,x0,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
+    button(g,x0+bw+gap,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
+    button(g,x0+(bw+gap)*2,by,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
+  }else{
+    const bw=(PW-48)/2;
+    button(g,18,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
+    button(g,PW-18-bw,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
+    button(g,PW/2-bw/2,by+bh+12,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
+  }
+  txt(g,'JWJ PRODUÇÕES',PW/2,PH-(LAND?20:24),LAND?14:15,'#9aa4b2','center',true);
 }
 
 function drawClear(g){

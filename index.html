@@ -2739,10 +2739,12 @@ function drawGame(g){
     txt(g,'♥ '+totalLives()+'/6',12*ES+totalLives()*24*ES,PH-86*ES,13*ES,'#ff8fb3','left',true);
     if(G.shield>0)txt(g,'🛡x'+G.shield,PW-8*ES,playerMaxY(PW-8*ES)-22*ES,14*ES,'#37c8ff','right',true);
     /* barra do especial */
-    {const bw2=Math.min(230*ES,PW*.42),bx2=(PW-bw2)/2,by2=PH-17*ES;
-     R(g,bx2,by2,bw2,13*ES,'rgba(8,10,18,.78)');
-     for(let i=0;i<3;i++)R(g,bx2+3+i*(bw2-6)/3,by2+2,(bw2-6)/3-3,9*ES,i<G.special?'#37c8ff':'rgba(255,255,255,.16)');
-     txt(g,'⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡'),PW/2,by2+6.5*ES,10*ES,'#fff','center',true);}
+    /* v39: barra do especial mais alta (auditoria 27/12) — o texto nao fica cortado/duplicado pela sombra */ 
+    {const bw2=Math.min(250*ES,PW*.46),bx2=(PW-bw2)/2,by2=PH-23*ES;
+     R(g,bx2,by2,bw2,19*ES,'rgba(8,10,18,.82)');
+     for(let i=0;i<3;i++)R(g,bx2+3+i*(bw2-6)/3,by2+3*ES,(bw2-6)/3-3,13*ES,i<G.special?'#37c8ff':'rgba(255,255,255,.16)');
+     g.font='bold '+(10.5*ES)+'px "Courier New",monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';
+     g.fillText('⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡'),PW/2,by2+9.5*ES);}
   }
   if(G.combo>=2&&G.state==='playing'){
     const cw=150*ES,cx=8*ES,cy=(G.boss?68:38)*ES; /* abaixo da barra do chefão */
@@ -2856,7 +2858,9 @@ function drawTitle(g){
     if(G.titleMsg)txt(g,G.titleMsg,lx,ly+12,13,'#ffd23e','center',true);
     else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',lx,ly+12,12,'#ffd23e','center',true);
     /* coluna direita */
-    txt(g,'FASES',rx,58,15,'#9aa4b2','center',true);
+    /* v39: pilula escura atras do FASES (auditoria 27/12) — nao some sobre o chefao do fundo */
+    R(g,rx-52,44,104,28,'rgba(5,8,18,.72)');
+    txt(g,'FASES',rx,58,15,'#dbe4f0','center',true);
     const size=48,gap=9,totalW=size*5+gap*4;
     for(let k=0;k<10;k++){const col=k%5,row=(k/5)|0;
       const x=rx-totalW/2+col*(size+gap),locked=k>G.unlocked;

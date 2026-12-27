@@ -1158,7 +1158,12 @@ function kick(){beep(132,42,.16,'sine',.52,musicBus);noiseBurst(.03,.08,800,musi
 function snare(){noiseBurst(.11,.16,3200,musicBus);beep(196,150,.07,'triangle',.13,musicBus);}
 function hat(open){noiseBurst(open?.14:.03,open?.045:.028,4600,musicBus);}
 /* abaixa a música por um instante p/ explosão grande aparecer (ducking) */
+let duckTimer=null;
 function duckMusic(level,hold){
+  /* mp3: abaixa o volume por um instante e volta (mesmo espírito do ducking antigo) */
+  if(musicEl&&!musicEl.paused){musicEl.volume=MUSIC_VOL*Math.max(.15,level/.8);
+    if(duckTimer)clearTimeout(duckTimer);
+    duckTimer=setTimeout(()=>{if(musicEl)musicEl.volume=MUSIC_VOL},((hold||.35)+.05)*1000);}
   if(!AC||!musicBus)return;const t=AC.currentTime,g=musicBus.gain;
   g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);
   g.linearRampToValueAtTime(level,t+.03);
@@ -1400,20 +1405,147 @@ function musicTick(){
   if(lastBar&&(sec===5||sec===7)&&s16>=12)tom([170,140,115,92][s16-12]); /* virada do solo */
   else if(lastBar&&sec===3&&s16>=14)tom(s16===14?140:98);
 }
-function musicStart(force){
-  if(!AC||!musicOn||!soundOn){musicStop();return}
-  const mode=(G.state==='playing')?'rock'+G.stage
-    :(G.state==='victory'||G.state==='clear'||G.state==='ending'||G.state==='endingScore')?'victory':'title';
-  if(musicTimer&&!force&&musicMode===mode)return;
-  if(musicTimer)clearInterval(musicTimer);
-  musicMode=mode;noteStep=0;
-  const bpm=mode.startsWith('rock')?STAGES[G.stage].bpm:mode==='victory'?132:132;
-  musicTimer=setInterval(musicTick,15000/bpm);   /* semicolcheia */
+/* ===== músicas em mp3 (uma por fase, pelo clima) =====
+   Lazy load: só a faixa da tela/fase atual é baixada (preload só dela);
+   o service worker NÃO precacheia os mp3 — guarda em cache runtime só a
+   faixa que já tocou. Se o mp3 falhar (404/rede), cai para a música
+   sintetizada antiga como fallback e o jogo não trava.
+   1 Floresta leve · 2 Deserto animado · 3 Oceano amplo/inspirador ·
+   4 Cidade urbana · 5 Gelo calma (respiro) · 6 Lava metal ·
+   7 Pântano phonk dark · 8 Tempestade rock · 9 Mina indie-rock pesado ·
+   10 Base Espacial metal cinematic (e ela também é a faixa de TODOS os
+   chefões: no alerta do chefão a música troca para a cinematic). */
+/* As faixas viajam como texto base64 em musicas-b64/<id>-<parte>.js
+   (o GitHub conectado só sobe texto UTF-8, sem binário). Só a faixa da
+   tela/fase atual é baixada (lazy): as partes dela entram por <script>,
+   viram Blob de áudio e tocam em loop. O SW guarda em cache runtime só
+   as partes já tocadas. Se qualquer parte falhar, cai para a música
+   sintetizada antiga (fallback) e o jogo não trava. */
+const MUSIC_PARTS={m01:3,m02:3,m03:4,m04:3,m05:2,m06:3,m07:2,m08:3,m09:4,m10:3};
+const MUSIC_FILES=[
+ 'm01', /* 1 FLORESTA VERDE (summer-trip) */
+ 'm03', /* 2 DESERTO DOURADO (upbeat) */
+ 'm04', /* 3 OCEANO PROFUNDO (upbeat-inspiring) */
+ 'm02', /* 4 CIDADE DESTRUÍDA (hiphop-sport) */
+ 'm05', /* 5 MONTANHAS GELADAS (strings) */
+ 'm06', /* 6 RIO DE LAVA (metal-riff) */
+ 'm07', /* 7 PÂNTANO TÓXICO (phonk) */
+ 'm09', /* 8 CÉU DA TEMPESTADE (rock) */
+ 'm10', /* 9 MINA ABISSAL (indie-rock) */
+ 'm08', /* 10 BASE ESPACIAL (metal-cinematic) */
+];
+const MUSIC_MENU='m04';   /* menu: heroica/inspiradora */
+const MUSIC_INTRO='m05';  /* história: strings calmas */
+const MUSIC_BONUS='m03';  /* fase bônus: leve e animada */
+const MUSIC_BOSS='m08';   /* chefões */
+const MUSIC_VICTORY='m04';/* vitória/fase limpa */
+const MUSIC_ENDING='m05'; /* final em quadrinhos */
+const MUSIC_VOL=.55; /* abaixo dos efeitos: tiro/explosão continuam audíveis */
+let musicEl=null,musicSrc='',musicWanted='',musicFallback=false;
+const musicFailed={};
+function musicEnsure(){
+  if(musicEl)return musicEl;
+  musicEl=new Audio();
+  musicEl.loop=true;musicEl.preload='auto';musicEl.volume=MUSIC_VOL;
+  musicEl.addEventListener('error',()=>{
+    /* mp3 falhou de verdade (não é bloqueio de autoplay): fallback
+       sintetizado p/ a música não sumir e o jogo seguir normalmente */
+    if(!musicWanted||musicFailed[musicWanted])return;
+    musicFailed[musicWanted]=true;
+    if(soundOn&&musicOn)musicFallbackStart();
+  },true);
+  return musicEl;
 }
-function musicStop(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;musicMode='';}
+function musicFallbackStart(){
+  if(musicTimer||!AC)return;
+  musicFallback=true;noteStep=0;
+  const bpm=(typeof G!=='undefined'&&G.state==='playing')?STAGES[G.stage].bpm:132;
+  musicTimer=setInterval(musicTick,15000/bpm); /* semicolcheia, como antes */
+}
+function musicFallbackStop(){
+  if(musicTimer)clearInterval(musicTimer);
+  musicTimer=null;musicFallback=false;
+}
+function musicDesired(){
+  if(G.state==='playing'){
+    if(G.bonus)return{src:MUSIC_BONUS,mode:'bonus'};
+    if((G.boss&&!G.boss.dead)||G.warningT>0)return{src:MUSIC_BOSS,mode:'boss'+G.stage};
+    return{src:MUSIC_FILES[G.stage],mode:'stage'+G.stage};
+  }
+  if(G.state==='victory'||G.state==='clear')return{src:MUSIC_VICTORY,mode:'victory'};
+  if(G.state==='ending'||G.state==='endingScore')return{src:MUSIC_ENDING,mode:'ending'};
+  if(G.state==='intro')return{src:MUSIC_INTRO,mode:'intro'};
+  return{src:MUSIC_MENU,mode:'title'};
+}
+function musicStart(force){
+  if(!musicOn||!soundOn){musicStop();return}
+  const want=musicDesired();
+  if(!force&&musicMode===want.mode&&musicWanted===want.src&&musicEl&&!musicEl.paused)return;
+  musicMode=want.mode;musicWanted=want.src;
+  if(musicFailed[want.src]){ /* já sabemos que esse mp3 não carrega: fallback direto */
+    if(musicEl)musicEl.pause();
+    musicFallbackStart();return;
+  }
+  musicFallbackStop();
+  const el=musicEnsure();
+  el.volume=MUSIC_VOL;
+  if(musicSrc===want.src&&musicBlobUrl[want.src]){
+    /* faixa já carregada (pausa/retomada ou mesma faixa): toca da posição */
+    if(force){try{el.currentTime=0}catch(e){}}
+    const pr=el.play();
+    if(pr&&pr.catch)pr.catch(()=>{});
+    return;
+  }
+  /* lazy: baixa só as partes DESTA faixa, monta o Blob e toca. Se a
+     tela/fase trocar no meio do download, o resultado é descartado. */
+  const token=++musicLoadToken,id=want.src;
+  musicLoadTrack(id).then(url=>{
+    if(token!==musicLoadToken||musicWanted!==id)return;
+    if(!musicOn||!soundOn||musicMode==='')return; /* pausou/desligou no meio */
+    musicSrc=id;el.src=url;el.load();el.volume=MUSIC_VOL;
+    const pr=el.play();
+    /* autoplay bloqueado (sem toque ainda): não é erro — o próximo toque/
+       tecla chama audioInit()->syncMusic() e a faixa entra */
+    if(pr&&pr.catch)pr.catch(()=>{});
+  }).catch(()=>{
+    if(token!==musicLoadToken||musicWanted!==id)return;
+    musicFailed[id]=true;
+    if(soundOn&&musicOn)musicFallbackStart();
+  });
+}
+const musicBlobUrl={};let musicLoadToken=0;
+function musicLoadTrack(id){
+  if(musicBlobUrl[id])return Promise.resolve(musicBlobUrl[id]);
+  const total=MUSIC_PARTS[id];
+  if(!total)return Promise.reject(new Error('faixa desconhecida '+id));
+  window.__MB64=window.__MB64||{};
+  const loadPart=i=>new Promise((res,rej)=>{
+    if(window.__MB64[id]&&window.__MB64[id][i-1])return res();
+    const s=document.createElement('script');
+    s.src='musicas-b64/'+id+'-'+i+'.js';
+    s.onload=()=>{s.remove();(window.__MB64[id]&&window.__MB64[id][i-1])?res():rej(new Error('parte vazia'))};
+    s.onerror=()=>{s.remove();rej(new Error('falha ao baixar '+s.src))};
+    document.head.appendChild(s);
+  });
+  let chain=Promise.resolve();
+  for(let i=1;i<=total;i++)chain=chain.then(()=>loadPart(i));
+  return chain.then(()=>{
+    const b64=window.__MB64[id].join('');
+    delete window.__MB64[id]; /* libera o texto; fica só o Blob */
+    const bin=atob(b64),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    musicBlobUrl[id]=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+    return musicBlobUrl[id];
+  });
+}
+function musicStop(){
+  musicFallbackStop();
+  if(musicEl)musicEl.pause(); /* pausa mantém posição: retomar continua de onde parou */
+  musicMode='';
+}
 function syncMusic(){
   const states=['title','howto','options','intro','playing','clear','victory','ending','endingScore'];
-  if(AC&&soundOn&&musicOn&&typeof G!=='undefined'&&!G.paused&&states.includes(G.state))musicStart();
+  if(soundOn&&musicOn&&typeof G!=='undefined'&&!G.paused&&states.includes(G.state))musicStart();
   else musicStop();
 }
 
@@ -1737,6 +1869,7 @@ function spawnBoss(){
     })};
   layoutBoss(G.boss);
   G.boss.y=-G.boss.h*.72;
+  musicStart(); /* segurança: faixa do chefão mesmo entrando direto no spawn */
   /* o nome já foi anunciado no ALERTA; aqui só a descida */
 }
 function bossShootRadial(b,n,sp,off){
@@ -2402,7 +2535,7 @@ function update(dt){
       /* ritmo: duas ondas perto, uma média, um respiro — não é metrônomo */
       const rhythm=[1,.80,1.12,.88,1.38][G.spawned%5];
       G.waveT=Math.max(1.75,3.05-G.stage*.12-G.stageTime*.004)*rhythm/diff().fire;}}
-  if(!G.boss&&G.stageTime>=BOSS_AT&&G.warningT===0){G.warningT=3.1;G.warningBeepT=0;sfx.siren();}
+  if(!G.boss&&G.stageTime>=BOSS_AT&&G.warningT===0){G.warningT=3.1;G.warningBeepT=0;sfx.siren();musicStart();/* chefão: metal cinematic */}
   if(G.warningT>0){G.warningT-=dt;G.warningBeepT-=dt;
     if(G.warningBeepT<=0&&G.warningT>.4){G.warningBeepT=.72;sfx.siren();}
     if(G.warningT<=0)spawnBoss();}
@@ -2739,12 +2872,10 @@ function drawGame(g){
     txt(g,'♥ '+totalLives()+'/6',12*ES+totalLives()*24*ES,PH-86*ES,13*ES,'#ff8fb3','left',true);
     if(G.shield>0)txt(g,'🛡x'+G.shield,PW-8*ES,playerMaxY(PW-8*ES)-22*ES,14*ES,'#37c8ff','right',true);
     /* barra do especial */
-    /* v39: barra do especial mais alta (auditoria 27/12) — o texto nao fica cortado/duplicado pela sombra */ 
-    {const bw2=Math.min(250*ES,PW*.46),bx2=(PW-bw2)/2,by2=PH-23*ES;
-     R(g,bx2,by2,bw2,19*ES,'rgba(8,10,18,.82)');
-     for(let i=0;i<3;i++)R(g,bx2+3+i*(bw2-6)/3,by2+3*ES,(bw2-6)/3-3,13*ES,i<G.special?'#37c8ff':'rgba(255,255,255,.16)');
-     g.font='bold '+(10.5*ES)+'px "Courier New",monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';
-     g.fillText('⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡'),PW/2,by2+9.5*ES);}
+    {const bw2=Math.min(230*ES,PW*.42),bx2=(PW-bw2)/2,by2=PH-17*ES;
+     R(g,bx2,by2,bw2,13*ES,'rgba(8,10,18,.78)');
+     for(let i=0;i<3;i++)R(g,bx2+3+i*(bw2-6)/3,by2+2,(bw2-6)/3-3,9*ES,i<G.special?'#37c8ff':'rgba(255,255,255,.16)');
+     txt(g,'⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡'),PW/2,by2+6.5*ES,10*ES,'#fff','center',true);}
   }
   if(G.combo>=2&&G.state==='playing'){
     const cw=150*ES,cx=8*ES,cy=(G.boss?68:38)*ES; /* abaixo da barra do chefão */
@@ -2858,9 +2989,7 @@ function drawTitle(g){
     if(G.titleMsg)txt(g,G.titleMsg,lx,ly+12,13,'#ffd23e','center',true);
     else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',lx,ly+12,12,'#ffd23e','center',true);
     /* coluna direita */
-    /* v39: pilula escura atras do FASES (auditoria 27/12) — nao some sobre o chefao do fundo */
-    R(g,rx-52,44,104,28,'rgba(5,8,18,.72)');
-    txt(g,'FASES',rx,58,15,'#dbe4f0','center',true);
+    txt(g,'FASES',rx,58,15,'#9aa4b2','center',true);
     const size=48,gap=9,totalW=size*5+gap*4;
     for(let k=0;k<10;k++){const col=k%5,row=(k/5)|0;
       const x=rx-totalW/2+col*(size+gap),locked=k>G.unlocked;
@@ -3287,27 +3416,12 @@ function drawEndingScore(g){
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.20,'#ffd23e');
   comicCircle(g,PW/2,PH*(LAND?.24:.20),Math.min(PW,PH)*.155,'#fff3b0',false);
   comicFighter(g,PW/2,PH*(LAND?.25:.21),Math.min(PW,PH)*.34,0,true,res?res.ship:null);
-  /* v38: letra maior e legível no resultado (pedido de Francisco ao
-     zerar no aparelho em 24/12: a letra estava bem pequena). Só esta
-     tela muda: painel mais alto usando o espaço livre abaixo, fontes
-     maiores com ajuste à largura do painel (o título vazava das
-     bordas) e botões largos em duas linhas no retrato. Arte, final,
-     save e gameplay intactos. */
-  const fitSize=(text,maxSize,maxW)=>{
-    let size=maxSize;
-    g.font='bold '+size+'px "Courier New",monospace';
-    while(size>12&&g.measureText(text).width>maxW){
-      size-=.5;g.font='bold '+size+'px "Courier New",monospace';}
-    return size;
-  };
-  const panelW=Math.min(PW-(LAND?40:28),LAND?720:620),panelX=(PW-panelW)/2;
-  const panelY=PH*(LAND?.39:.315),panelH=LAND?218:348;
+  const panelW=Math.min(PW-40,620),panelX=(PW-panelW)/2;
+  const panelY=PH*(LAND?.43:.36),panelH=LAND?190:270;
   R(g,panelX,panelY,panelW,panelH,'rgba(8,12,24,.92)');
   g.strokeStyle='#ffd23e';g.lineWidth=3;g.strokeRect(panelX,panelY,panelW,panelH);
-  txt(g,'🏆 MISSÃO CUMPRIDA!',PW/2,panelY+(LAND?36:48),
-    fitSize('🏆 MISSÃO CUMPRIDA!',LAND?38:40,panelW-28),'#ffd23e','center',true);
-  txt(g,'A invasão alienígena acabou.',PW/2,panelY+(LAND?70:94),
-    fitSize('A invasão alienígena acabou.',LAND?23:21,panelW-36),'#fff','center',true);
+  txt(g,'🏆 MISSÃO CUMPRIDA!',PW/2,panelY+(LAND?30:42),LAND?28:32,'#ffd23e','center',true);
+  txt(g,'A invasão alienígena acabou.',PW/2,panelY+(LAND?58:78),15*ES,'#fff','center',true);
   /* v36: o resultado é a partida que venceu (salva em lastWin), não os
      números da memória — rever pelo menu sem partida em andamento não
      mostra mais PONTOS 0 / PRECISÃO 0%. Save antigo de quem já
@@ -3318,44 +3432,28 @@ function drawEndingScore(g){
     rows.push(['RECORDE',String(Math.max(G.hi,res.score))+(res.newRecord?'  ★ NOVO!':'')]);
     if(res.shots>0)rows.push(['PRECISÃO DA ÚLTIMA FASE',Math.round(res.hits/res.shots*100)+'%']);
   }else if(G.hi>0)rows.push(['RECORDE',String(G.hi)]);
-  const rowsY=panelY+(LAND?104:150),rowStep=LAND?34:50;
+  const rowsY=panelY+(LAND?88:122),rowStep=LAND?28:38;
   rows.forEach((r,i)=>{const yy=rowsY+i*rowStep;
-    const labelSize=LAND?19:17;
-    txt(g,r[0],panelX+24,yy,labelSize,'#9aa4b2','left',true);
-    g.font='bold '+labelSize+'px "Courier New",monospace';
-    const room=panelW-48-g.measureText(r[0]).width-16;
-    txt(g,r[1],panelX+panelW-24,yy,fitSize(r[1],LAND?26:25,room),
-      res&&i===1&&res.newRecord?'#ffd23e':'#fff','right',true);});
+    txt(g,r[0],panelX+24,yy,13*ES,'#9aa4b2','left',true);
+    txt(g,r[1],panelX+panelW-24,yy,16*ES,res&&i===1&&res.newRecord?'#ffd23e':'#fff','right',true);});
   /* v36: uma linha de consequência da partida que venceu — nave,
      dificuldade e vidas restantes. Sem partida salva, some com
-     elegância (save antigo não ganha número inventado).
-     v38: no retrato vira duas linhas para a letra poder crescer. */
+     elegância (save antigo não ganha número inventado). */
   if(res){
-    const vidas='♥ '+res.lives+(res.lives===1?' vida restante':' vidas restantes');
-    if(LAND){
-      const line=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label+' · '+vidas;
-      txt(g,line,PW/2,panelY+200,fitSize(line,21,panelW-40),'#37c8ff','center',true);
-    }else{
-      const line1=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label;
-      txt(g,line1,PW/2,panelY+292,fitSize(line1,20,panelW-40),'#37c8ff','center',true);
-      txt(g,vidas,PW/2,panelY+322,fitSize(vidas,20,panelW-40),'#37c8ff','center',true);
-    }
+    const line=SHIPS[res.ship].name+' · '+DIFFS[res.diff].label+' · ♥ '+res.lives+
+      (res.lives===1?' vida restante':' vidas restantes');
+    let size=14*ES;
+    g.font='bold '+size+'px "Courier New",monospace';
+    while(size>10&&g.measureText(line).width>panelW-40){
+      size-=.5;g.font='bold '+size+'px "Courier New",monospace';}
+    txt(g,line,PW/2,rowsY+rows.length*rowStep-(LAND?4:6),size,'#37c8ff','center',true);
   }
-  /* v38: botões largos — retrato em duas linhas (2 + MENU), paisagem
-     três lado a lado mais largos; a letra do botão cresce junto. */
-  const by=panelY+panelH+(LAND?12:16),bh=LAND?50:58;
-  if(LAND){
-    const bw=Math.min(270,(PW-70)/3),gap=14,total=bw*3+gap*2,x0=(PW-total)/2;
-    button(g,x0,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
-    button(g,x0+bw+gap,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
-    button(g,x0+(bw+gap)*2,by,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
-  }else{
-    const bw=(PW-48)/2;
-    button(g,18,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
-    button(g,PW-18-bw,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
-    button(g,PW/2-bw/2,by+bh+12,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
-  }
-  txt(g,'JWJ PRODUÇÕES',PW/2,PH-(LAND?20:24),LAND?14:15,'#9aa4b2','center',true);
+  const by=panelY+panelH+(LAND?14:24),bh=LAND?42:54;
+  const bw=Math.min(210,(PW-54)/3);
+  button(g,PW/2-bw*1.55,by,bw,bh,'↻ JOGAR DE NOVO','#c2222e',()=>{audioInit();resetRun(0)});
+  button(g,PW/2-bw/2,by,bw,bh,'★ REVER FINAL','#7a4b12',()=>startEnding(true));
+  button(g,PW/2+bw*.55,by,bw,bh,'MENU','#454e59',()=>{G.state='title';G.stage=0;syncMusic()});
+  txt(g,'JWJ PRODUÇÕES',PW/2,PH-(LAND?18:28),12*ES,'#9aa4b2','center',true);
 }
 
 function drawClear(g){
@@ -3703,7 +3801,16 @@ if(q.get('demo')==='howto'){
   if(q.get('freeze')){G.paused=false;}
   if(q.get('full')){for(const tr of G.boss?G.boss.turrets:[]){tr.dead=false;tr.hp=tr.maxhp}if(G.boss)G.boss.hp=G.boss.maxhp;}
 }
-window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,toggleFullscreen,isFullscreen,togglePause,goMenuFromPause,pollGamepad,BOSS_FORM,TURRET_KIND,getMenuFocus:()=>menuFocus,getClickZones:()=>clickZones.map(z=>({x:z.x,y:z.y,w:z.w,h:z.h,label:z.label})),ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep}),getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H}),playerMaxY,playerMinX,playerMinY,updateButtonFade,getTouchState:()=>({dragId,cands:[...btnCand.values()].map(c=>c.id),fireHeld,touchMove:touchMove?{x:Math.round(touchMove.x),y:Math.round(touchMove.y)}:null})};
+window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,useSpecial,resetRun,startStage,startBonus,spawnBoss,spawnWave,useBomb,update,damageBoss,applyPower,hurtEnemy,hurtPlayer,dropPower,spawnEnemy,comboMult,registerKill,buzz,STAGES,TRACKS,ETYPES,ENEMY_SPR,startVictory,startIntro,finishIntro,startEnding,nextEnding,prevEnding,skipEnding,finishGame,toggleFullscreen,isFullscreen,togglePause,goMenuFromPause,pollGamepad,BOSS_FORM,TURRET_KIND,getMenuFocus:()=>menuFocus,getClickZones:()=>clickZones.map(z=>({x:z.x,y:z.y,w:z.w,h:z.h,label:z.label})),ENDING_SCENES,INTRO_LINES,INTRO_DUR,audioInit,musicTick,sfx,audioState:()=>({unlocked:audioUnlocked,state:AC?AC.state:null,mode:musicMode,step:noteStep,
+    music:{src:musicSrc,wanted:musicWanted,mode:musicMode,fallback:musicFallback,
+      failed:Object.keys(musicFailed),paused:musicEl?musicEl.paused:null,
+      currentTime:musicEl?+musicEl.currentTime.toFixed(2):null,
+      duration:musicEl&&isFinite(musicEl.duration)?+musicEl.duration.toFixed(1):null,
+      volume:musicEl?musicEl.volume:null,loop:musicEl?musicEl.loop:null,
+      readyState:musicEl?musicEl.readyState:null}}),
+  MUSIC_FILES,MUSIC_MENU,MUSIC_INTRO,MUSIC_BONUS,MUSIC_BOSS,MUSIC_VICTORY,MUSIC_ENDING,
+  musicStart,musicStop,syncMusic,getMusicEl:()=>musicEl,
+  setSoundOn:v=>{soundOn=!!v;store.set('sound',soundOn);if(soundOn){audioInit();syncMusic()}else musicStop()},getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H}),playerMaxY,playerMinX,playerMinY,updateButtonFade,getTouchState:()=>({dragId,cands:[...btnCand.values()].map(c=>c.id),fireHeld,touchMove:touchMove?{x:Math.round(touchMove.x),y:Math.round(touchMove.y)}:null})};
 </script>
 </body>
 </html>

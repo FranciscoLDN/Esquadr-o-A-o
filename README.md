@@ -1,5 +1,9 @@
 # Esquadrão Aço — JWJ Produções
 
+> Versão 41 (2026-12-28): **FASES legível + barra ESPECIAL inteira, com as músicas** (auditoria 28/12) — a v40 de músicas saiu de um ramo anterior à v38/v39 e, ao publicar, o jogo voltou a ter o FASES cinza sumindo sobre o chefão do fundo no desktop, a barra do especial fina colada na borda inferior encostando na nave e a letra menor na tela de resultado. A v41 funde tudo: pílula escura quase opaca com borda ciano e letra branca maior atrás do FASES (menu deitado e retrato), barra do especial mais alta (20 unidades) com respiro da borda, fundo quase opaco, texto sem sombra duplicada e fonte que encolhe até caber (retrato), nave parando acima da barra no centro sem perder o recuo dos cantos, letra maior do resultado (v38) de volta e as 10 músicas da v40 intactas (base64 em `musicas-b64/`, lazy load). Cache `esquadrao-aco-v41-barra-fases-musicas`. Inclui v38, v39 e v40.
+
+> Versão 40 (2026-12-27): **10 músicas, uma por fase pelo clima** — faixas em base64 em `musicas-b64/` (lazy load, só a faixa atual baixa; fallback sintetizado se falhar), chefões com a faixa cinematic, menu/vitória/final com faixa própria. Cache `esquadrao-aco-v40-musicas-b64`.
+
 > Versão 39 (2026-12-27): **barra ESPECIAL inteira + FASES legível** (auditoria 27/12) — a barra inferior do especial era baixa demais e o texto "⚡ ESPECIAL x2/3 — PRONTO!" ficava cortado/duplicado pela sombra; agora a barra é mais alta e o texto cabe inteiro. No menu deitado (desktop/paisagem), o rótulo FASES ganhava o fundo do chefão por cima e sumia; agora tem pílula escura atrás e letra clara. Gameplay, pixel art, save e contagens intactos. Cache `esquadrao-aco-v39-barra-especial-fases`. Inclui a v38.
 
 > Versão 38 (2026-12-25): **letra maior na tela de resultado** — pedido do Francisco ao zerar no aparelho na noite de 24/12 (437640 pontos, recorde 1061280, 35%, AÇO-1, FÁCIL, 2 vidas): a letra do "MISSÃO CUMPRIDA!" estava bem pequena. Só essa tela muda: título, subtítulo, pontos/recorde/precisão, linha nave/dificuldade/vidas (duas linhas no retrato) e botões maiores e legíveis, painel mais alto usando o espaço livre e botões largos em duas linhas no retrato (2 + MENU); na paisagem, painel e botões mais largos. Arte, quadros do final, save e gameplay intactos. Cache `esquadrao-aco-v38-letra-maior-resultado`.
@@ -91,7 +95,7 @@ Joga no celular e no PC, direto no navegador, sem baixar nada pesado (um único
    estático) e aguardar o deploy ficar Ready.
 5. Abrir o link gerado, fechar e reabrir uma vez para o cache novo entrar.
 
-Versão atual do cache: `esquadrao-aco-v38-letra-maior-resultado` (em `sw.js`).
+Versão atual do cache: `esquadrao-aco-v41-barra-fases-musicas` (em `sw.js`).
 
 ## Versão 12 — rock pesado, chefões com formato próprio
 

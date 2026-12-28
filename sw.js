@@ -1,4 +1,4 @@
-const CACHE='esquadrao-aco-v40-musicas-b64';
+const CACHE='esquadrao-aco-v41-barra-fases-musicas';
 /* Precache SÓ do jogo (HTML/ícones/final). As músicas (~18MB em base64
    no total) NÃO entram aqui: cada faixa é baixada sob demanda quando
    toca (lazy load, partes em musicas-b64/) e só as partes já tocadas

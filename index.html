@@ -115,7 +115,7 @@ function playerMaxY(x){
      canto igual ao de antes: PH-36*ES) */
   const span=Math.max(36*ES,Math.min(PW*.14,(PW/2-26*ES)-(bw/2+34*ES)));
   const t=Math.max(0,Math.min(1,(Math.abs(x-PW/2)-(bw/2+34*ES))/span));
-  return PH-(58-22*t)*ES;
+  return PH-(68-32*t)*ES;
 }
 function playerHomeY(){return playerMaxY(PW/2)-18*ES}
 addEventListener('resize',resize);
@@ -2886,18 +2886,18 @@ function drawGame(g){
        na largura da barra (no retrato o texto longo vazava). A nave para
        acima dela no centro (playerMaxY) e os botões de canto ficam fora
        da largura da barra: nada cobre nada. */
-    {const bw2=Math.min(260*ES,PW*.46),bx2=(PW-bw2)/2,by2=PH-28*ES;
-     R(g,bx2,by2,bw2,20*ES,'rgba(5,8,18,.90)');
-     g.strokeStyle='rgba(55,200,255,.75)';g.lineWidth=Math.max(1,1.5*ES);
-     g.strokeRect(bx2,by2,bw2,20*ES);
-     for(let i=0;i<3;i++)R(g,bx2+3*ES+i*(bw2-6*ES)/3,by2+3*ES,(bw2-6*ES)/3-3*ES,14*ES,
+    {const bw2=Math.min(260*ES,PW*.46),bx2=(PW-bw2)/2,by2=PH-38*ES;
+     R(g,bx2,by2,bw2,24*ES,'rgba(5,8,18,.96)');
+     g.strokeStyle='rgba(55,200,255,.9)';g.lineWidth=Math.max(1.5,2*ES);
+     g.strokeRect(bx2,by2,bw2,24*ES);
+     for(let i=0;i<3;i++)R(g,bx2+3*ES+i*(bw2-6*ES)/3,by2+3*ES,(bw2-6*ES)/3-3*ES,18*ES,
        i<G.special?'rgba(21,119,182,.95)':'rgba(255,255,255,.14)');
      const label='⚡ ESPECIAL x'+G.special+'/3'+(G.special>0?' — PRONTO!':' — pegue a cápsula ⚡');
      let fs=11*ES;g.textAlign='center';g.textBaseline='middle';
      g.font='bold '+fs+'px "Courier New",monospace';
      while(fs>7.5*ES&&g.measureText(label).width>bw2-10*ES){
        fs-=.5*ES;g.font='bold '+fs+'px "Courier New",monospace';}
-     g.fillStyle='#fff';g.fillText(label,PW/2,by2+10*ES);}
+     g.fillStyle='#fff';g.fillText(label,PW/2,by2+12*ES);}
   }
   if(G.combo>=2&&G.state==='playing'){
     const cw=150*ES,cx=8*ES,cy=(G.boss?68:38)*ES; /* abaixo da barra do chefão */
@@ -3011,12 +3011,14 @@ function drawTitle(g){
     if(G.titleMsg)txt(g,G.titleMsg,lx,ly+12,13,'#ffd23e','center',true);
     else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',lx,ly+12,12,'#ffd23e','center',true);
     /* coluna direita */
-    /* v41: pílula escura quase opaca atrás do FASES (auditoria 28/12) —
-       o cinza sobre o chefão claro do fundo sumia no desktop; letra
-       branca maior com borda ciano, sem encostar nos botões de fase */
-    R(g,rx-58,38,116,30,'rgba(5,8,18,.90)');
-    g.strokeStyle='rgba(55,200,255,.65)';g.lineWidth=1.5;g.strokeRect(rx-58,38,116,30);
-    txt(g,'FASES',rx,53,17,'#ffffff','center',true);
+    /* v42: painel escuro sólido atrás de toda a coluna direita — a arte
+       do chefão/fundo não atravessa mais FASES, botões nem escolha da
+       nave no desktop (auditoria 29/12: v41 ainda lia mal) */
+    {const pw2=Math.min(PW*.50,560);R(g,rx-pw2/2,24,pw2,356,'rgba(5,8,18,.82)');
+     g.strokeStyle='rgba(55,200,255,.35)';g.lineWidth=1.5;g.strokeRect(rx-pw2/2,24,pw2,356);}
+    R(g,rx-70,32,140,34,'#050812');
+    g.strokeStyle='#37c8ff';g.lineWidth=2;g.strokeRect(rx-70,32,140,34);
+    txt(g,'FASES',rx,49,20,'#ffffff','center',true);
     const size=48,gap=9,totalW=size*5+gap*4;
     for(let k=0;k<10;k++){const col=k%5,row=(k/5)|0;
       const x=rx-totalW/2+col*(size+gap),locked=k>G.unlocked;
@@ -3027,7 +3029,7 @@ function drawTitle(g){
     button(g,bx+bw+12,192,bw,50,'HISTÓRIA','#7a4b12',()=>{audioInit();startIntro(null)});
     button(g,bx+(bw+12)*2,192,bw,50,'⚙ OPÇÕES','#1577b6',()=>{G.state='options';syncMusic()});
     txt(g,'ESCOLHA SUA NAVE · '+sel.name,rx,268,15,'#ffd23e','center',true);
-    const cardW=Math.min(98,(PW*.52-32)/5);
+    const cardW=Math.min(98,(PW*.485-32)/5);
     const cardsEnd=shipCards(rx,282,cardW,72);
     txt(g,sel.trait,rx,cardsEnd+18,13,'#fff','center',true);
     if(G.completed) /* v36: só depois de vencer o Ômega — alcançar a fase 10 não entrega o final */
@@ -3051,8 +3053,8 @@ function drawTitle(g){
   /* seleção de fase liberada: 10 fases em duas fileiras */
   /* v41: mesma pílula escura do menu deitado — no retrato o chefão do
      fundo é quase opaco e o cinza também sumia sobre ele */
-  R(g,PW/2-52*ES,nextY-4*ES,104*ES,24*ES,'rgba(5,8,18,.90)');
-  g.strokeStyle='rgba(55,200,255,.65)';g.lineWidth=1.5;
+  R(g,PW/2-52*ES,nextY-4*ES,104*ES,24*ES,'#050812');
+  g.strokeStyle='#37c8ff';g.lineWidth=2;
   g.strokeRect(PW/2-52*ES,nextY-4*ES,104*ES,24*ES);
   txt(g,'FASES',PW/2,nextY+8*ES,15*ES,'#ffffff','center',true);
   const size=46,gap=9,totalW=size*5+gap*4;

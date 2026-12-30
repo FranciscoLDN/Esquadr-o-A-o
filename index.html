@@ -55,6 +55,56 @@
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let PW=360,PH=820;                         // mundo responsivo (unidades)
 let VW=0,VH=0,SCALE=1,OX=0,OY=0,PANEL=0,PANEL_PX=0,DPR=1,LAND=false,ES=1,BOSS_W=340,BOSS_H=320,G_READY=false;
+/* Qualidade (v43, sobre a fonte live v42; decisão do Francisco 2026-12-30:
+   Full HD FIXO, sem qualidade variável): PADRÃO é o comportamento
+   atual (DPR até 1,75) e é o padrão desligado. ALTA ligada fixa o
+   canvas na caixa Full HD (lado maior 1920px, lado menor até 1080px)
+   independente do DPR real do aparelho — no celular 844×390 CSS vira
+   1920×887 e 390×844 vira 887×1920 — e NUNCA desce por FPS: não há
+   degrau adaptativo. O FPS continua medido em janelas de 1,5s só
+   para mostrar em OPÇÕES, sem tocar na resolução. Só muda a
+   resolução interna do canvas: mundo, gameplay e pixel art
+   (image-rendering:pixelated + imageSmoothing desligado) não mudam. */
+let qualityHigh=(()=>{try{return JSON.parse(localStorage.getItem('esquadrao-aco-qualityHigh')??'false')===true}catch(e){return false}})();
+let qualityFps=0,qualityFrameMs=0;
+let qualityWindowStart=0,qualityWindowFrames=0,qualityLastFrame=0;
+function qualityTargetDPR(vw,vh,nativeDpr,high){
+  if(!high)return Math.min(Math.max(.1,nativeDpr||1),1.75);
+  const long=Math.max(vw,vh),short=Math.min(vw,vh);
+  return Math.min(1920/long,1080/short); /* fixo: sem DPR real, sem FPS */
+}
+function qualityInfo(){
+  return {high:qualityHigh,fixed:true,fps:Math.round(qualityFps*10)/10,
+    frameMs:Math.round(qualityFrameMs*100)/100,dpr:Math.round(DPR*1000)/1000,
+    nativeDpr:window.devicePixelRatio||1,cssWidth:VW,cssHeight:VH,
+    canvasWidth:cv.width,canvasHeight:cv.height,pixels:cv.width*cv.height};
+}
+function setQualityHigh(on,persist){
+  qualityHigh=!!on;
+  qualityWindowStart=0;qualityWindowFrames=0;qualityLastFrame=0;
+  if(persist!==false){try{localStorage.setItem('esquadrao-aco-qualityHigh',JSON.stringify(qualityHigh))}catch(e){}}
+  resize();
+  return qualityInfo();
+}
+/* só registra o FPS medido p/ exibir em OPÇÕES — nunca redimensiona */
+function applyQualityFps(fps){
+  qualityFps=fps;qualityFrameMs=fps>0?1000/fps:0;
+  return qualityInfo();
+}
+function sampleQualityFrame(now){
+  if(document.hidden||(qualityLastFrame&&now-qualityLastFrame>1000)){
+    qualityWindowStart=0;qualityWindowFrames=0;qualityLastFrame=now;return;
+  }
+  qualityLastFrame=now;
+  if(!qualityWindowStart){qualityWindowStart=now;qualityWindowFrames=0;return;}
+  qualityWindowFrames++;
+  const elapsed=now-qualityWindowStart;
+  if(elapsed>=1500){
+    const fps=qualityWindowFrames*1000/elapsed;
+    qualityWindowStart=now;qualityWindowFrames=0;
+    applyQualityFps(fps);
+  }
+}
 function bossMetrics(){
   BOSS_W=Math.min(PW*.92,LAND?660:540); /* paisagem: chefão maior, ocupa a tela deitada */
   BOSS_H=Math.min(BOSS_W*320/340,PH*.76);
@@ -72,9 +122,16 @@ function layoutBoss(b){
 }
 function resize(){
   const oldPW=PW,oldPH=PH;
-  DPR=Math.min(window.devicePixelRatio||1,1.75);
   VW=window.innerWidth;VH=window.innerHeight;
-  cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+  DPR=qualityTargetDPR(VW,VH,window.devicePixelRatio||1,qualityHigh);
+  cv.width=Math.max(1,Math.round(VW*DPR));cv.height=Math.max(1,Math.round(VH*DPR));
+  if(qualityHigh){
+    /* caixa Full HD fixa: arredondamento nunca fura 1920×1080
+       (887×1920 no retrato); FPS baixo não entra nesta conta */
+    const capW=VW>=VH?1920:1080,capH=VW>=VH?1080:1920;
+    cv.width=Math.min(capW,cv.width);cv.height=Math.min(capH,cv.height);
+  }
+  qualityWindowStart=0;qualityWindowFrames=0;
   LAND=VW>VH;
   /* Tela cheia de verdade: sem letterbox e sem painéis laterais (v34).
      Na paisagem a área de jogo ocupa a largura inteira da tela deitada,
@@ -3083,10 +3140,10 @@ function drawTitle(g){
 function drawOptions(g){
   R(g,0,0,PW,PH,'#0b1020');
   const panelW=LAND?Math.min(PW-80,760):Math.min(PW-36,620),panelX=(PW-panelW)/2;
-  const titleY=LAND?36:78;
+  const titleY=LAND?32:64;
   txt(g,'⚙ OPÇÕES',PW/2,titleY,LAND?36:38,'#ffd23e','center',true);
-  const rowH=LAND?48:54,gap=12,secGap=LAND?18:42,labelGap=LAND?14:16;
-  let y=titleY+(LAND?38:58);
+  const rowH=LAND?44:52,gap=12,secGap=LAND?12:28,labelGap=LAND?13:15;
+  let y=titleY+(LAND?34:48);
   txt(g,'DIFICULDADE',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   const dw=(panelW-gap*2)/3;
   [['easy','FÁCIL','#0e9c6e'],['medium','MÉDIO','#b8860b'],['hard','DIFÍCIL','#c2222e']].forEach((d,i)=>{
@@ -3105,7 +3162,18 @@ function drawOptions(g){
   txt(g,'TIRO',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
   button(g,panelX,y,panelW,rowH,fireBtnOn?'🎯 BOTÃO DE ATIRAR: LIGADO':'🎯 BOTÃO DE ATIRAR: DESLIGADO',fireBtnOn?'#b8860b':'#454e59',
     ()=>{fireBtnOn=!fireBtnOn;fireHeld=false;store.set('fireBtn',fireBtnOn);audioInit();});
-  y+=rowH+(LAND?14:34);
+  y+=rowH+secGap;
+  txt(g,'QUALIDADE',PW/2,y,16*ES,'#37c8ff','center',true);y+=labelGap;
+  button(g,panelX,y,ow,rowH,(qualityHigh?'':'★ ')+'PADRÃO',qualityHigh?'#333a45':'#1577b6',
+    ()=>{setQualityHigh(false);audioInit();});
+  button(g,panelX+ow+gap,y,ow,rowH,(qualityHigh?'★ ':'')+'ALTA · FULL HD',qualityHigh?'#0e7c3e':'#333a45',
+    ()=>{setQualityHigh(true);audioInit();});
+  y+=rowH+(LAND?18:22);
+  txt(g,qualityHigh
+      ?cv.width+'×'+cv.height+' fixo'+(qualityFps?' · '+Math.round(qualityFps)+' FPS':'')+' · não cai por FPS'
+      :'Padrão atual · Alta: Full HD fixo',
+    PW/2,y,12*ES,'#9aa4b2','center',true);
+  y+=LAND?22:30;
   if(G.titleMsg)txt(g,G.titleMsg,PW/2,y,13*ES,'#ffd23e','center',true);
   else if(soundOn&&!audioUnlocked)txt(g,'♪ TOQUE NA TELA — A MÚSICA COMEÇA NA HORA',PW/2,y,13*ES,'#ffd23e','center',true);
   button(g,PW/2-110,PH-(LAND?70:96),220,LAND?48:56,'◀ VOLTAR','#c2222e',()=>{G.state='title';syncMusic()});
@@ -3754,6 +3822,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 document.addEventListener('visibilitychange',()=>{
+  qualityWindowStart=0;qualityWindowFrames=0;qualityLastFrame=0;
   if(document.hidden&&G.state==='playing'&&!G.paused)togglePause();});
 
 /* Botões dos cantos encolhem/desvanecem só quando a nave realmente entra
@@ -3785,6 +3854,7 @@ function updateButtonFade(){
 let lastT=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
+  sampleQualityFrame(now);
   if(!audioUnlocked&&soundOn&&navigator.getGamepads){
     try{for(const gp of navigator.getGamepads())
       if(gp&&gp.buttons.some(b=>b.pressed)){audioInit();break}}catch(e){}}
@@ -3875,7 +3945,7 @@ window.__ESQUADRAO={G,DIFFS,diff,MAX_LIVES,totalLives,SHIPS,ship,playerSprite,us
       readyState:musicEl?musicEl.readyState:null}}),
   MUSIC_FILES,MUSIC_MENU,MUSIC_INTRO,MUSIC_BONUS,MUSIC_BOSS,MUSIC_VICTORY,MUSIC_ENDING,
   musicStart,musicStop,syncMusic,getMusicEl:()=>musicEl,
-  setSoundOn:v=>{soundOn=!!v;store.set('sound',soundOn);if(soundOn){audioInit();syncMusic()}else musicStop()},getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H}),playerMaxY,playerMinX,playerMinY,updateButtonFade,getTouchState:()=>({dragId,cands:[...btnCand.values()].map(c=>c.id),fireHeld,touchMove:touchMove?{x:Math.round(touchMove.x),y:Math.round(touchMove.y)}:null})};
+  setSoundOn:v=>{soundOn=!!v;store.set('sound',soundOn);if(soundOn){audioInit();syncMusic()}else musicStop()},getLayout:()=>({VW,VH,PW,PH,SCALE,PANEL,PANEL_PX,OX,OY,LAND,ES,BOSS_W,BOSS_H,DPR,canvasWidth:cv.width,canvasHeight:cv.height}),getQuality:qualityInfo,setQualityHigh,applyQualityFps,qualityTargetDPR,playerMaxY,playerMinX,playerMinY,updateButtonFade,getTouchState:()=>({dragId,cands:[...btnCand.values()].map(c=>c.id),fireHeld,touchMove:touchMove?{x:Math.round(touchMove.x),y:Math.round(touchMove.y)}:null})};
 </script>
 </body>
 </html>
